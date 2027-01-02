@@ -8586,47 +8586,36 @@ Next battle_callSub800EF02With1E_8010DA2(void) {
 }
 
 /* ── battle_call800EF02With9A_8010DAC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getChipUseParams_800EF02 has no typed C interface yet */
-static inline void call_sub_800EF02_sub_8010DAC(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_getChipUseParams_800EF02);
+ActorChipInfo get_actor_chip_info(u32 chipId, BattleObject *object);
+
+enum { CHIP_9A = 0x9A };
+
+/* Use parameters (frames, damage and more) of chip 0x9A for the object. */
+static ActorChipInfo get_chip_9a_use_params(BattleObject *object) {
+    return get_actor_chip_info(CHIP_9A, object);
 }
 
-/* Forwards to battle_getChipUseParams_800EF02 with r0 = 0x9A. The callee leaves its results in the
- * guest registers and flags, so nothing needs to be returned here. */
-static void call_sub_800EF02_with_9A(u32 r5) {
-    call_sub_800EF02_sub_8010DAC(0x9A, r5);
-}
-
-/* battle_call800EF02With9A_8010DAC: push {lr}; mov r0, #0x9A; bl battle_getChipUseParams_800EF02; pop {pc} */
+/* battle_call800EF02With9A_8010DAC(r5 = battle object) -> r0, r1, r2 */
 Next battle_call800EF02With9A_8010DAC(void) {
-    /* Saved return address: the original's pop {pc} returns to it. */
-    u32 return_addr = LR;
-    call_sub_800EF02_with_9A(R5);
-    LR = return_addr;
+    ActorChipInfo info = get_chip_9a_use_params(G(BattleObject, R5));
+    R0 = info.r0, R1 = info.r1, R2 = info.r2;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_getChipUseParamsForChipB1_8010DB6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getChipUseParams_800EF02 has no typed C interface yet */
-static inline void call_sub_800EF02_sub_8010DB6(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_getChipUseParams_800EF02);
+ActorChipInfo get_actor_chip_info(u32 chipId, BattleObject *object);
+
+enum { CHIP_B1 = 0xB1 };
+
+/* Use parameters (frames, damage and more) of chip 0xB1 for the object. */
+static ActorChipInfo get_chip_b1_use_params(BattleObject *object) {
+    return get_actor_chip_info(CHIP_B1, object);
 }
 
-/* Calls battle_getChipUseParams_800EF02 with r0 = 0xB1 and passes the caller's r5 through.
- * The callee's results (r0-r12, flags) stay in the guest registers as it left them. */
-static void call_sub_800EF02_with_b1(u32 r5) {
-    call_sub_800EF02_sub_8010DB6(0xB1, r5);
-}
-
-/* battle_getChipUseParamsForChipB1_8010DB6: a tail-style wrapper around battle_getChipUseParams_800EF02 with argument 0xB1. */
+/* battle_getChipUseParamsForChipB1_8010DB6(r5 = battle object) -> r0, r1, r2 */
 Next battle_getChipUseParamsForChipB1_8010DB6(void) {
-    call_sub_800EF02_with_b1(R5);
+    ActorChipInfo info = get_chip_b1_use_params(G(BattleObject, R5));
+    R0 = info.r0, R1 = info.r1, R2 = info.r2;
     RETURN_TO_CALLER();
 }
 
@@ -8893,7 +8882,7 @@ Next battle_dispatchSpawnHelperByKind_8010DF6(void) {
 
 /* ── nullsub_42 ── */
 /* nullsub_42 (0x08010F68): an empty stub. The original only returns to its caller. */
-static void nullsub_42_body(void) {
+void nullsub_42_body(void) {
     /* Nothing to do. */
 }
 
@@ -9454,31 +9443,135 @@ Next battleObject_releaseRelatedObject2_8011256(void) {
 }
 
 /* ── dispatchMode_8011268 ── */
-/* Mode dispatcher (0x08011268): the caller passes a mode index in r0. The
- * handler for that mode is read from the jump table at off_801127C and called.
- * The original tail-calls the handler (its "return" pops dispatchMode_8011268's saved
- * lr and goes straight back to dispatchMode_8011268's caller), so the handler's results
- * in r4-r12 are this function's outputs and are already in the guest register
- * file when the call comes back — nothing needs to be copied through. */
+void nullsub_42_body(void);
+Object56Spawn battle_spawnObj56Variant104(u32 spawn_param, u32 high_arg, u32 extra_param, BattleObject *owner);
+Object56Spawn spawn_obj56_variant_108(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner);
+Object56Spawn spawn_obj56_from_10a(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner);
+Object56Spawn spawn_related_object56(u32 param1, u32 param2, u32 param3, BattleObject *owner);
+Object56Spawn spawn_related_object2_sub_8011308(u32 spawn_arg1, u32 high_arg, u32 spawn_arg3, BattleObject *owner);
+void spawn_obj56_with_param(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner);
+void spawn_related_object_fwd(u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, BattleObject *owner);
+void spawn_obj56_variant_109(u32 spawner_arg, u32 spawner_high_arg, u32 spawner_last_arg, BattleObject *parent_object);
+void spawn_related_object_10d(u32 x, u32 y, u32 z, BattleObject *owner);
+void spawn_obj56_112(u32 x, u32 y, u32 z, BattleObject *owner);
+void nullsub_43_body(void);
+ChildSpawn spawn_related_object2_battle_spawnRelatedObject2(u32 x, u32 params_high, u32 variant, BattleObject *object);
+ChildSpawn spawn_related_object2_variant2(u32 spawnArg, u32 param, BattleObject *object);
+ChildSpawn spawn_related_object2(u32 spawnArg, u32 param, BattleObject *parent);
+ChildSpawn spawn_related_object2_variant6(u32 spawnArg, u32 param, BattleObject *object);
+ChildSpawn spawn_related_object2_variant8(BattleObject *object, u32 spawner_arg, u32 halfword_param);
+ChildSpawn spawn_related_object2_variant10(u32 spawnerArg, u32 halfwordParam, BattleObject *battleObject);
 
-/* register form: no wrapper covers the jump-table handlers (they are reached
- * only through this table), so the call is made through the handler's code
- * address with the entry state the original sets up:
- *   r0 = handler address (the table load overwrites the mode index),
- *   r1 = table base, r2 = 0. The spawn handlers put r3 into the new object as its Z
- *   and link it to the object in r5. */
+/* Selectors of off_801127C (an index; the ROM words, in order: 0x08010f69, 0x080112e1, 0x080112eb, 0x080112f5, 0x080112ff, 0x08011309, 0x08011313, 0x08011331, 0x0801131d, 0x08011327, 0x0801133b, 0x080114d5, 0x08011367, 0x080114d5, 0x080114d5, 0x080114d5, 0x080114d5, 0x080114d5, 0x08011353, 0x08011357, 0x0801135b, 0x0801135f, 0x08011363, 0x080114d5, 0x08011367). */
+enum {
+    RUN_NULLSUB_42 = 0,
+    RUN_BATTLE_SPAWN_OBJ56_VARIANT104 = 1,
+    RUN_BATTLE_SPAWN_OBJ56_VARIANT108 = 2,
+    RUN_BATTLE_SPAWN_OBJ56_FROM10A = 3,
+    RUN_BATTLE_SPAWN_OBJ56_WITH_ARG10_C = 4,
+    RUN_BATTLE_SPAWN_OBJ56_PARAM111 = 5,
+    RUN_BATTLE_SPAWN_OBJ56_PARAM105 = 6,
+    RUN_BATTLE_SPAWN_RELATED_OBJECT_10_E = 7,
+    RUN_BATTLE_SPAWN_OBJ56_VARIANT109 = 8,
+    RUN_BATTLE_SPAWN_OBJ56_PARAM10_D = 9,
+    RUN_BATTLE_SPAWN_OBJ56_PARAM112 = 10,
+    RUN_NULLSUB_43 = 11,
+    RUN_BATTLE_SPAWN_RELATED_OBJECT2 = 12,
+    RUN_NULLSUB_43_13 = 13,
+    RUN_NULLSUB_43_14 = 14,
+    RUN_NULLSUB_43_15 = 15,
+    RUN_NULLSUB_43_16 = 16,
+    RUN_NULLSUB_43_17 = 17,
+    RUN_BATTLE_SPAWN_RELATED_OBJECT2_VARIANT2 = 18,
+    RUN_BATTLE_SPAWN_RELATED_OBJECT2_ARG4 = 19,
+    RUN_BATTLE_SPAWN_RELATED_OBJECT2_VARIANT6 = 20,
+    RUN_BATTLE_SPAWN_RELATED_OBJECT2_VARIANT8 = 21,
+    RUN_BATTLE_SPAWN_RELATED_OBJECT2_VARIANT10 = 22,
+    RUN_NULLSUB_43_23 = 23,
+    RUN_BATTLE_SPAWN_RELATED_OBJECT2_24 = 24,
+};
+
+/* Spawn the linked object of MODE beside OBJECT. The spawn data holds what the original has in r1 and r2: the address
+ * of its own handler table, and 0. */
 void dispatch_mode_dispatchMode_8011268(u32 mode, u32 spawn_z, BattleObject *object) {
-    u32 handler = LD32(A_off_801127C + (mode << 2));
-    R0 = handler;
-    R1 = A_off_801127C;
-    R2 = 0;
-    R3 = spawn_z;
-    R5 = (u32)(uintptr_t)object;
-    GUEST_CALL_ADDR(handler);
+    switch (mode) {
+    case RUN_NULLSUB_42:
+        nullsub_42_body();
+        break;
+    case RUN_BATTLE_SPAWN_OBJ56_VARIANT104:
+        battle_spawnObj56Variant104(A_off_801127C, 0, spawn_z, object);
+        break;
+    case RUN_BATTLE_SPAWN_OBJ56_VARIANT108:
+        spawn_obj56_variant_108(A_off_801127C, 0, spawn_z, object);
+        break;
+    case RUN_BATTLE_SPAWN_OBJ56_FROM10A:
+        spawn_obj56_from_10a(A_off_801127C, 0, spawn_z, object);
+        break;
+    case RUN_BATTLE_SPAWN_OBJ56_WITH_ARG10_C:
+        spawn_related_object56(A_off_801127C, 0, spawn_z, object);
+        break;
+    case RUN_BATTLE_SPAWN_OBJ56_PARAM111:
+        spawn_related_object2_sub_8011308(A_off_801127C, 0, spawn_z, object);
+        break;
+    case RUN_BATTLE_SPAWN_OBJ56_PARAM105:
+        spawn_obj56_with_param(A_off_801127C, 0, spawn_z, object);
+        break;
+    case RUN_BATTLE_SPAWN_RELATED_OBJECT_10_E:
+        spawn_related_object_fwd(A_off_801127C, 0, spawn_z, object);
+        break;
+    case RUN_BATTLE_SPAWN_OBJ56_VARIANT109:
+        spawn_obj56_variant_109(A_off_801127C, 0, spawn_z, object);
+        break;
+    case RUN_BATTLE_SPAWN_OBJ56_PARAM10_D:
+        spawn_related_object_10d(A_off_801127C, 0, spawn_z, object);
+        break;
+    case RUN_BATTLE_SPAWN_OBJ56_PARAM112:
+        spawn_obj56_112(A_off_801127C, 0, spawn_z, object);
+        break;
+    case RUN_NULLSUB_43:
+        nullsub_43_body();
+        break;
+    case RUN_BATTLE_SPAWN_RELATED_OBJECT2:
+        spawn_related_object2_battle_spawnRelatedObject2(A_off_801127C, 0, 0, object);
+        break;
+    case RUN_NULLSUB_43_13:
+    case RUN_NULLSUB_43_14:
+    case RUN_NULLSUB_43_15:
+    case RUN_NULLSUB_43_16:
+    case RUN_NULLSUB_43_17:
+        nullsub_43_body();
+        break;
+    case RUN_BATTLE_SPAWN_RELATED_OBJECT2_VARIANT2:
+        spawn_related_object2_variant2(A_off_801127C, 0, object);
+        break;
+    case RUN_BATTLE_SPAWN_RELATED_OBJECT2_ARG4:
+        spawn_related_object2(A_off_801127C, 0, object);
+        break;
+    case RUN_BATTLE_SPAWN_RELATED_OBJECT2_VARIANT6:
+        spawn_related_object2_variant6(A_off_801127C, 0, object);
+        break;
+    case RUN_BATTLE_SPAWN_RELATED_OBJECT2_VARIANT8:
+        spawn_related_object2_variant8(object, A_off_801127C, 0);
+        break;
+    case RUN_BATTLE_SPAWN_RELATED_OBJECT2_VARIANT10:
+        spawn_related_object2_variant10(A_off_801127C, 0, object);
+        break;
+    case RUN_NULLSUB_43_23:
+        nullsub_43_body();
+        break;
+    case RUN_BATTLE_SPAWN_RELATED_OBJECT2_24:
+        spawn_related_object2_battle_spawnRelatedObject2(A_off_801127C, 0, 0, object);
+        break;
+    default: /* past the handler table */
+        break;
+    }
 }
 
+/* dispatchMode_8011268(r0 = mode, r3 = spawn z, r5 = battle object) */
 Next dispatchMode_8011268(void) {
+    u32 saved_r4 = R4;
     dispatch_mode_dispatchMode_8011268(R0, R3, G(BattleObject, R5));
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -10188,64 +10281,112 @@ Next battle_detachOrTeardownObject_8011438(void) {
 }
 
 /* ── battle_RunObjectActorEndHandler_8011450 ── */
-/* battle_RunObjectActorEndHandler_8011450: 08011450-080114D4 THUMB, bn6f asm00_2.s:5831
- *
- * Runs the AI handler for a battle object. If the AI data's actor type is 0 there is
- * no handler. Otherwise the handler is picked from a table by AI index and called with
- * the object's related object 2 as its argument. The handler sees the AI data pointer
- * in r2 and the handler address in r1, as in the original.
- *
- * On the no-handler path r1 is the AI index and r2 is the AI data pointer. On the
- * handler path r1 and r2 are whatever the handler left behind.
- *
- * inputs:  r5 (battle object), lr
- * outputs: r1 r2 r3 r5 r6 r7 r8 r9 r10 r11 r12
- * clobbers: nz c v r0 r4 lr
- */
+void nullsub_43_body(void);
+u32 invalidate_anim_copy(BattleObject *obj, u32 previous_result);
+EndAnimFlags end_object_current_anim(BattleObject *object, bool carry, bool overflow);
+void battle_end_related_object_anims(BattleObject *obj);
+u32 invalidate_anim_copy(BattleObject *obj, u32 previous_result);
 
-/* register form: calls the handler through its code address. The original branches
- * with `bx r1`, so the handler address must be in r1 and the AI data pointer in r2
- * when the handler starts. The guest registers r1 and r2 are read back afterwards
- * because the handler may leave them with new values. */
-static AiDispatchRegs call_ai_handler(u32 handler, u32 related_object, u32 ai_data) {
-    AiDispatchRegs regs;
-    R0 = related_object;
-    R1 = handler;
-    R2 = ai_data;
-    GUEST_CALL_ADDR(handler);
-    regs.ai_index = R1;
-    regs.ai_data_address = R2;
-    return regs;
-}
+/* Selectors of off_8011470 (an index; the ROM words, in order: 0x080c44d3, 0x080c44d3, 0x080114d5, 0x080114d5, 0x080114d5, 0x080114d5, 0x080114d5, 0x080114d5, 0x080114d5, 0x080c44d3, 0x080114d5, 0x080114d5, 0x080114d5, 0x080c44d3, 0x080ff669, 0x080114d5, 0x080c44d3, 0x080114d5, 0x080c44d3, 0x080c44d3, 0x080114d5, 0x080114d5, 0x080114d5, 0x080114d5, 0x080c46b7). */
+enum {
+    RUN_BATTLE_END_OBJECT_CURRENT_ANIM = 0,
+    RUN_BATTLE_END_OBJECT_CURRENT_ANIM_1 = 1,
+    RUN_NULLSUB_43_8011450 = 2,
+    RUN_NULLSUB_43_3 = 3,
+    RUN_NULLSUB_43_4 = 4,
+    RUN_NULLSUB_43_5 = 5,
+    RUN_NULLSUB_43_6 = 6,
+    RUN_NULLSUB_43_7 = 7,
+    RUN_NULLSUB_43_8 = 8,
+    RUN_BATTLE_END_OBJECT_CURRENT_ANIM_9 = 9,
+    RUN_NULLSUB_43_10 = 10,
+    RUN_NULLSUB_43_11 = 11,
+    RUN_NULLSUB_43_12 = 12,
+    RUN_BATTLE_END_OBJECT_CURRENT_ANIM_13 = 13,
+    RUN_BATTLE_END_RELATED_OBJECT_ANIMS = 14,
+    RUN_NULLSUB_43_15_8011450 = 15,
+    RUN_BATTLE_END_OBJECT_CURRENT_ANIM_16 = 16,
+    RUN_NULLSUB_43_17_8011450 = 17,
+    RUN_BATTLE_END_OBJECT_CURRENT_ANIM_18 = 18,
+    RUN_BATTLE_END_OBJECT_CURRENT_ANIM_19 = 19,
+    RUN_NULLSUB_43_20 = 20,
+    RUN_NULLSUB_43_21 = 21,
+    RUN_NULLSUB_43_22 = 22,
+    RUN_NULLSUB_43_23_8011450 = 23,
+    RUN_BATTLE_OBJECT_INVALIDATE_ANIM_COPY = 24,
+};
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-AiDispatchRegs run_ai_handler_battle_RunObjectActorEndHandler_8011450(BattleObject *battle_object) {
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)battle_object;
-    AIData *ai_data = battle_object->AIDataPtr;
-    u32 actor_type = ai_data->ActorType;
-    u32 ai_index = ai_data->AIIndex;
-    AiDispatchRegs regs;
-
-    /* No actor type: nothing to run. r1 = AI index, r2 = AI data pointer. */
-    if (actor_type == 0) {
-        regs.ai_index = ai_index;
-        regs.ai_data_address = (uintptr_t)ai_data;
-        return regs;
+/* End the animations of what the actor has linked to it: picked by the actor's AI index. Only actors of a type other
+ * than 0 have linked objects. */
+AiDispatchRegs run_ai_handler_battle_RunObjectActorEndHandler_8011450(BattleObject *object) {
+    const AIData *aiData = object->AIDataPtr;
+    u32 aiIndex = aiData->AIIndex;
+    AiDispatchRegs dispatched = {.ai_index = aiIndex, .ai_data_address = (uintptr_t)aiData};
+    if (aiData->ActorType == 0) {
+        return dispatched;
     }
-
-    /* Handler table is indexed by AI index, 4 bytes per entry. Entries keep the
-     * Thumb bit, as the original does. */
-    u32 handler = off_8011470[ai_index];
-    BattleObject *related_object = battle_object->RelatedObject2Ptr;
-    return call_ai_handler(handler, (uintptr_t)related_object, (uintptr_t)ai_data);
+    switch (aiIndex) {
+    case RUN_BATTLE_END_OBJECT_CURRENT_ANIM:
+    case RUN_BATTLE_END_OBJECT_CURRENT_ANIM_1:
+        end_object_current_anim(object->RelatedObject2Ptr, false, false);
+        break;
+    case RUN_NULLSUB_43_8011450:
+    case RUN_NULLSUB_43_3:
+    case RUN_NULLSUB_43_4:
+    case RUN_NULLSUB_43_5:
+    case RUN_NULLSUB_43_6:
+    case RUN_NULLSUB_43_7:
+    case RUN_NULLSUB_43_8:
+        nullsub_43_body();
+        break;
+    case RUN_BATTLE_END_OBJECT_CURRENT_ANIM_9:
+        end_object_current_anim(object->RelatedObject2Ptr, false, false);
+        break;
+    case RUN_NULLSUB_43_10:
+    case RUN_NULLSUB_43_11:
+    case RUN_NULLSUB_43_12:
+        nullsub_43_body();
+        break;
+    case RUN_BATTLE_END_OBJECT_CURRENT_ANIM_13:
+        end_object_current_anim(object->RelatedObject2Ptr, false, false);
+        break;
+    case RUN_BATTLE_END_RELATED_OBJECT_ANIMS:
+        battle_end_related_object_anims(object);
+        break;
+    case RUN_NULLSUB_43_15_8011450:
+        nullsub_43_body();
+        break;
+    case RUN_BATTLE_END_OBJECT_CURRENT_ANIM_16:
+        end_object_current_anim(object->RelatedObject2Ptr, false, false);
+        break;
+    case RUN_NULLSUB_43_17_8011450:
+        nullsub_43_body();
+        break;
+    case RUN_BATTLE_END_OBJECT_CURRENT_ANIM_18:
+    case RUN_BATTLE_END_OBJECT_CURRENT_ANIM_19:
+        end_object_current_anim(object->RelatedObject2Ptr, false, false);
+        break;
+    case RUN_NULLSUB_43_20:
+    case RUN_NULLSUB_43_21:
+    case RUN_NULLSUB_43_22:
+    case RUN_NULLSUB_43_23_8011450:
+        nullsub_43_body();
+        break;
+    case RUN_BATTLE_OBJECT_INVALIDATE_ANIM_COPY:
+        invalidate_anim_copy(object->RelatedObject2Ptr, 0);
+        break;
+    default: /* past the handler table */
+        break;
+    }
+    return dispatched;
 }
 
-/* battle_RunObjectActorEndHandler_8011450: thin adapter. Returns to the saved LR, like the original pop {pc}. */
+/* battle_RunObjectActorEndHandler_8011450(r5 = battle object) */
 Next battle_RunObjectActorEndHandler_8011450(void) {
-    AiDispatchRegs regs = run_ai_handler_battle_RunObjectActorEndHandler_8011450(G(BattleObject, R5));
-    R1 = regs.ai_index;
-    R2 = regs.ai_data_address;
+    u32 saved_r5 = R5;
+    AiDispatchRegs dispatched = run_ai_handler_battle_RunObjectActorEndHandler_8011450(G(BattleObject, R5));
+    R1 = dispatched.ai_index, R2 = dispatched.ai_data_address;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

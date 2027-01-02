@@ -3996,44 +3996,45 @@ Next story_checkEventGate_81279A8(void) {
 }
 
 /* ── HandleEmailMenu81279F8 ── */
-/* HandleEmailMenu81279F8 (081279F8-08127A1C, THUMB).
- * Calls the email submenu handler selected by sSubmenu.jo_01, an index into the
- * off_8127A10 table of handler addresses. The original pushes r5/lr, calls the
- * handler, then pops r5 and returns through the saved lr.
- *
- * Caveat: the handler also expects r5 = sSubmenu and r1 = the index. This version
- * sets r5 in the adapter, but r1 is not set here because typed code cannot write
- * it. Confirm against the lifter's contract before relying on it.
- */
+void init_battle_scene_battle_sceneReset_8127A1C(SubMenu *state, u32 arena_param, u32 row_work_a, u32 row_work_b);
+void run_entity_update_pipeline(u32 entity, SubMenu *sub_menu, u32 entry_value6, u32 entry_value7, u32 r2, u32 r4,
+                                u32 r8, u32 *last_row, u32 *wrap_mode);
+void run_closing_scene(SubMenu *work, SubMenu *work_address);
 
-static u8 email_submenu_index(void) {
-    return sSubmenu.JumpOffset01;
+/* Selectors of off_8127A10 (a byte offset; the ROM words, in order: 0x08127a1d, 0x08127acd, 0x08127c65). */
+enum {
+    RUN_BATTLE_SCENE_RESET = 0,
+    RUN_EMAIL_MENU_RUN_SUB_STATE_TICK = 4,
+    RUN_SCENE_UPDATE_CLOSING = 8,
+};
+
+/* Run the handler of the current email menu state. The selector is a byte offset into the handler table. */
+void run_email_submenu_handler(u32 sound_param, u32 row_work_a, u32 row_work_b, u32 entry_value7, u32 arena_param) {
+    /* what the handlers leave in these is not read after the call */
+    u32 last_row = 0;
+    u32 wrap_mode = 0;
+    SubMenu *menu = &sSubmenu;
+    switch (menu->JumpOffset01) {
+    case RUN_BATTLE_SCENE_RESET:
+        init_battle_scene_battle_sceneReset_8127A1C(menu, arena_param, row_work_a, row_work_b);
+        break;
+    case RUN_EMAIL_MENU_RUN_SUB_STATE_TICK:
+        run_entity_update_pipeline((uintptr_t)menu, menu, row_work_b, entry_value7, sound_param, row_work_a,
+                                   arena_param, &last_row, &wrap_mode);
+        break;
+    case RUN_SCENE_UPDATE_CLOSING:
+        run_closing_scene(menu, menu);
+        break;
+    default: /* past the handler table */
+        break;
+    }
 }
 
-static u32 email_submenu_handler(u8 index) {
-    return off_8127A10[index / sizeof(*off_8127A10)];
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void run_email_submenu_handler(void) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = A_sSubmenu;
-    /* register form: calls through a guest code address (noted by the tool) */
-    u8 index = email_submenu_index();
-    u32 handler = email_submenu_handler(index);
-    GUEST_CALL_ADDR(handler);
-    R5 = kept_r5;
-}
-
-/* register form: the original keeps sSubmenu in r5 and its return address on the
- * stack (push {r5,lr} / pop {r5,pc}); both are restored after the handler returns. */
+/* HandleEmailMenu81279F8(no arguments) */
 Next HandleEmailMenu81279F8(void) {
-    u32 saved_r5 = R5;
-    u32 return_address = LR;
-    run_email_submenu_handler();
-    R5 = saved_r5;
-    LR = return_address;
+    u32 saved_r5 = R5, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    run_email_submenu_handler(R2, R4, R6, R7, R8);
+    R5 = saved_r5, R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 
@@ -4076,7 +4077,7 @@ u32 tick_unflagged_sub_flag_slots(SubMenu *object);
  * sets up the transition/fade state, loads a fade palette entry,
  * writes the field-lock config bytes, and rebuilds backgrounds & palettes.
  */
-static void init_battle_scene(SubMenu *state, u32 arena_param, u32 row_work_a, u32 row_work_b) {
+void init_battle_scene_battle_sceneReset_8127A1C(SubMenu *state, u32 arena_param, u32 row_work_a, u32 row_work_b) {
     /* 1. Clear display memory */
     zero_fill_vram_zeroFillVRAM();
     zero_fill_palette_3001960();
@@ -4148,7 +4149,7 @@ static void init_battle_scene(SubMenu *state, u32 arena_param, u32 row_work_a, u
 
 /* battle_sceneReset_8127A1C(r5 = transition-state ptr, r10 = toolkit ptr) — full scene reset */
 Next battle_sceneReset_8127A1C(void) {
-    init_battle_scene(G(SubMenu, R5), R8, R4, R6);
+    init_battle_scene_battle_sceneReset_8127A1C(G(SubMenu, R5), R8, R4, R6);
     RETURN_TO_CALLER();
 }
 
@@ -4254,8 +4255,8 @@ enum {
     RUN_EMAIL_MENU_SORT_MENU_INPUT_TICK_8127BE4 = 12,
 };
 
-static void run_entity_update_pipeline(u32 entity, SubMenu *sub_menu, u32 entry_value6, u32 entry_value7, u32 r2,
-                                       u32 r4, u32 r8, u32 *last_row, u32 *wrap_mode) {
+void run_entity_update_pipeline(u32 entity, SubMenu *sub_menu, u32 entry_value6, u32 entry_value7, u32 r2, u32 r4,
+                                u32 r8, u32 *last_row, u32 *wrap_mode) {
     /* The state byte is a byte offset into the handler table. */
     u32 state_offset = LD8(entity + 2);
 
@@ -4574,7 +4575,7 @@ enum {
  * work: scene object; its mode byte selects where the count is stored and which
  *       exit routine to use.
  * work_address: the same object, for the steps that take its address. */
-static void run_closing_scene(SubMenu *work, SubMenu *work_address) {
+void run_closing_scene(SubMenu *work, SubMenu *work_address) {
     show_icon_sprites((Rec_show_icon_sprites_state *)work);
     tick_field_tile_anim(work_address);
     queue_object_oam_entry_sub_8127FE4(work_address);
@@ -5891,30 +5892,39 @@ Next battle_fieldLockApply(void) {
 }
 
 /* ── HandleKeyItemMenu8128730 ── */
-/* Call a key item handler through its table entry, as the original does:
- * r0 = handler address (with the Thumb bit set), r1 = table byte offset. */
-/* register form: indirect call through a code address read from a table */
-static void call_key_item_handler(u32 handler_address, u32 table_offset) {
-    R0 = handler_address;
-    R1 = table_offset;
-    GUEST_CALL_ADDR(handler_address);
+void setup_overlay_screen(SubMenu *state);
+void run_scene_step(SubMenu *menu, u32 sound_param);
+void flush_menu_updates_and_exit_if_idle(SubMenu *menu);
+
+/* Selectors of off_8128744 (a byte offset; the ROM words, in order: 0x08128751, 0x081287b5, 0x081288e5). */
+enum {
+    RUN_KEY_ITEM_MENU_INIT_OVERLAY_SCREEN = 0,
+    RUN_SUB_8128730 = 4,
+    RUN_PET_MENU_FLUSH_UPDATES_AND_EXIT = 8,
+};
+
+/* Run the handler of the current key item menu state. The selector is a byte offset into the handler table. */
+void dispatch_key_item_menu(SubMenu *menu, u32 sound_param) {
+    switch (menu->JumpOffset01) {
+    case RUN_KEY_ITEM_MENU_INIT_OVERLAY_SCREEN:
+        setup_overlay_screen(menu);
+        break;
+    case RUN_SUB_8128730:
+        run_scene_step(menu, sound_param);
+        break;
+    case RUN_PET_MENU_FLUSH_UPDATES_AND_EXIT:
+        flush_menu_updates_and_exit_if_idle(menu);
+        break;
+    default: /* past the handler table */
+        break;
+    }
 }
 
-/* Look up the handler for the menu state byte at object+1 and run it.
- * The handler receives the object in r5 and leaves its results there. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void dispatch_key_item_menu(SubMenu *object) {
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)object;
-    u32 menu_state = object->JumpOffset01;
-    u32 handler = off_8128744[menu_state / sizeof(*off_8128744)];
-    call_key_item_handler(handler, menu_state);
-}
-
-/* HandleKeyItemMenu8128730: r5 = menu object. The handler's outputs
- * (r5, r8-r12) are left in place by the call. */
+/* HandleKeyItemMenu8128730(r5 = menu) */
 Next HandleKeyItemMenu8128730(void) {
-    dispatch_key_item_menu(G(SubMenu, R5));
+    u32 saved_r5 = R5;
+    dispatch_key_item_menu(G(SubMenu, R5), R2);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -5996,7 +6006,7 @@ static inline void call_SetScreenFade_sub_8128750(u32 fadeIndex, u32 timer) {
 /* Set up the overlay screen: clear VRAM and palettes, reset the toolkit render
  * info, load the screen assets, build the key item list, then fade in.
  * state: battle object (r5); toolkit: toolkit pointer (r10). */
-static void setup_overlay_screen(SubMenu *state) {
+void setup_overlay_screen(SubMenu *state) {
     RenderInfo *render_info;
     u32 off;
 
@@ -6039,98 +6049,47 @@ Next keyItemMenu_initOverlayScreen_8128750(void) {
 }
 
 /* ── sub_81287B4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5;
-} call_battle_queueHpUpdate_8128C20_result;
-/* register form: generated wrapper: battle_queueHpUpdate_8128C20 has no typed C interface yet */
-static inline call_battle_queueHpUpdate_8128C20_result call_battle_queueHpUpdate_8128C20(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_queueHpUpdate_8128C20);
-    return (call_battle_queueHpUpdate_8128C20_result){R5};
+void scene_step_refresh(SubMenu *menu, BattleObject *obj);
+void grid_cursor_screen_update(u32 sound_param, SubMenu *menu, u32 *last_row, u32 *wrap_mode);
+void commit_and_reset_chatbox(u32 chatbox_addr, u8 *chatbox_text);
+void queue_hp_update(BattleObject *object);
+void copy_sprite_staging_tiles(void);
+
+/* Selectors of off_81287D0 (a byte offset; the ROM words, in order: 0x081287dd, 0x08128801, 0x081288bd). */
+enum {
+    RUN_SCENE_STEP = 0,
+    RUN_MENU_GRID_CURSOR_SCREEN_UPDATE = 4,
+    RUN_CHATBOX_COMMIT_AND_RESET_TEXT = 8,
+};
+
+/* Run the handler of the key item menu's current step (a byte offset into the handler table), then draw the HP and the
+ * sprite tiles. */
+void run_scene_step(SubMenu *menu, u32 sound_param) {
+    /* what the handlers leave in these is not read after the call */
+    u32 last_row = 0;
+    u32 wrap_mode = 0;
+    switch (menu->JumpOffset02) {
+    case RUN_SCENE_STEP:
+        scene_step_refresh(menu, (BattleObject *)menu);
+        break;
+    case RUN_MENU_GRID_CURSOR_SCREEN_UPDATE:
+        grid_cursor_screen_update(sound_param, menu, &last_row, &wrap_mode);
+        break;
+    case RUN_CHATBOX_COMMIT_AND_RESET_TEXT:
+        commit_and_reset_chatbox((uintptr_t)menu, (u8 *)menu);
+        break;
+    default: /* past the handler table */
+        break;
+    }
+    queue_hp_update((BattleObject *)menu);
+    copy_sprite_staging_tiles();
 }
 
-typedef struct {
-    u32 r5;
-} call_sub_8128B34_result;
-/* register form: generated wrapper: sprite_copyStagingTilesToBg_8128B34 has no typed C interface yet */
-static inline call_sub_8128B34_result call_sub_8128B34(void) {
-    GUEST_CALL(sprite_copyStagingTilesToBg_8128B34);
-    return (call_sub_8128B34_result){R5};
-}
-
-/* sub_81287B4 - battle menu scene step dispatcher.
- *
- * The routine picks one of three handler routines from the jump table at
- * off_81287D0, indexed by the step byte stored at [r5+2], and enters it with
- * "mov lr, pc; bx r0" - i.e. the handler sees the caller's entire register
- * file and sub_81287B4 keeps whatever the handler leaves in r5/r8-r12.
- * Afterwards two common follow-ups run unconditionally:
- *   battle_queueHpUpdate_8128C20 (gets the handler's r5, returns an updated r5)
- *   sprite_copyStagingTilesToBg_8128B34                  (gets r10, returns an updated r5)
- */
-
-/* Registers the original leaves behind when the step is done. */
-typedef struct {
-    u32 r5;
-    u32 r8;
-    u32 r9;
-    u32 r10;
-    u32 r11;
-    u32 r12;
-} SceneStepResult;
-
-/* register form: the jump-table dispatch hands the whole caller register file
- * to the selected handler ("mov lr, pc; bx r0") and its results are whatever
- * the handler leaves in r5/r8-r12. No C calling convention can express a
- * whole-register call, so this helper programs the guest registers directly
- * around the single indirect call, then performs the two common follow-ups. */
-static SceneStepResult run_scene_step(u32 a_r0, u32 a_r1, SubMenu *a_r5, u32 a_r8, u32 a_r9, u32 a_r10, u32 a_r11,
-                                      u32 a_r12) {
-    SceneStepResult result;
-
-    /* Step byte selects the handler; it is already a byte offset into the
-     * table of Thumb entry points (sceneStep / menu step handlers). */
-    u32 step = LD8((u32)(uintptr_t)a_r5 + 2);
-    u32 handler = LD32(A_off_81287D0 + step);
-
-    R0 = a_r0;
-    R1 = a_r1;
-    R5 = (u32)(uintptr_t)a_r5;
-    R8 = a_r8;
-    R9 = a_r9;
-    R10 = a_r10;
-    R11 = a_r11;
-    R12 = a_r12;
-
-    GUEST_CALL_ADDR(handler);
-
-    /* Keep what the handler left behind; the two follow-ups preserve
-     * r8-r12, so these are the final values for everything but r5. */
-    result.r5 = R5;
-    result.r8 = R8;
-    result.r9 = R9;
-    result.r10 = R10;
-    result.r11 = R11;
-    result.r12 = R12;
-
-    /* Common follow-up 1: queue an HP update for the (possibly moved) state. */
-    result.r5 = call_battle_queueHpUpdate_8128C20(result.r5).r5;
-
-    /* Common follow-up 2: reads r10, which is unchanged from entry here. */
-    result.r5 = call_sub_8128B34().r5;
-
-    return result;
-}
-
+/* sub_81287B4(r5 = menu) */
 Next sub_81287B4(void) {
-    SceneStepResult out = run_scene_step(R0, R1, G(SubMenu, R5), R8, R9, R10, R11, R12);
-    R5 = out.r5;
-    R8 = out.r8;
-    R9 = out.r9;
-    R10 = out.r10;
-    R11 = out.r11;
-    R12 = out.r12;
+    u32 saved_r5 = R5;
+    run_scene_step(G(SubMenu, R5), R2);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -6153,7 +6112,7 @@ enum {
 /* sceneStep_81287DC: when the screen fade is not active, move the submenu to the next step.
  * Then run the two object helpers and save the current cursor positions as the previous ones.
  * Both pointers refer to the same object. */
-static void scene_step_refresh(SubMenu *menu, BattleObject *obj) {
+void scene_step_refresh(SubMenu *menu, BattleObject *obj) {
     if (!call_IsScreenFadeActive()) {
         menu->JumpOffset02 = SUBMENU_STEP_FADE_IDLE;
     }
@@ -6211,7 +6170,7 @@ static bool button_pressed(u32 buttons) {
 /* Per-frame update of a two-column grid cursor menu. The bottom visible row, the
  * render state and the wrap mode are only written when the list handler or the
  * text row drawing produces them. */
-static void grid_cursor_screen_update(u32 sound_param, SubMenu *menu, u32 *last_row, u32 *wrap_mode) {
+void grid_cursor_screen_update(u32 sound_param, SubMenu *menu, u32 *last_row, u32 *wrap_mode) {
     /* Mirror the cursor's index and position into the shadow fields. */
     menu->CursorBPrev = menu->CursorB;
     menu->CursorAPrev = menu->CursorA;
@@ -6312,7 +6271,7 @@ static inline void call_chatbox_8040818_chatbox_commitAndResetText(void) {
 #define CHATBOX_TEXT_BYTES 0x80
 #define CHATBOX_RESET_CHAR 0x30
 
-static void commit_and_reset_chatbox(u32 chatbox_addr, u8 *chatbox_text) {
+void commit_and_reset_chatbox(u32 chatbox_addr, u8 *chatbox_text) {
     /* Skip the commit while the screen is fading. */
     if (call_IsScreenFadeActive_chatbox_commitAndResetText()) {
         return;
@@ -6341,7 +6300,7 @@ u32 pet_menuExitToMap(void);
 
 /* Run the affine and HP updates on the PET menu's state block, then leave for
  * the map unless a screen fade is still running. */
-static void flush_menu_updates_and_exit_if_idle(SubMenu *menu) {
+void flush_menu_updates_and_exit_if_idle(SubMenu *menu) {
     /* both update routines treat the menu state block as a battle object */
     battle_object_affine_enqueue((BattleObject *)menu);
     queue_hp_update((BattleObject *)menu);
@@ -8464,7 +8423,7 @@ SpriteDrawFlags sprite_drawIfFlagSet(const SubMenu *menu, bool carry, bool overf
 void menu_runScreens3Step(SubMenu *menu, u32 entryScratch, const u8 *entryPairList, u32 *keptObject, u32 *keptScratch);
 void run_battle_state_battle_dispatchAiSubState_8129658(SubMenu *object, u32 object_addr, u32 text_context,
                                                         u32 *queue_word);
-void battle_dispatch_and_post(u32 r4, SubMenu *r5, u32 r6);
+void battle_dispatch_and_post(SubMenu *menu);
 void battle_ai_step(ObjectHeader *obj, u32 *cursorRow, u32 entryFlags, u32 initialized, u32 *queueWord);
 void dispatch_text_box_command(ObjectHeader *header, SubMenu *menu, u32 overflow, u32 *queue_word);
 void run_menu_step(SubMenu *menu);
@@ -8510,7 +8469,7 @@ static void menu_screens3_run(SubMenu *menu, const u8 *pair_list, u32 text_conte
         *update_word = update_value;
         break;
     case SCREEN_STEP_BATTLE_PHASE:
-        battle_dispatch_and_post(*cursor_word, menu, text_context);
+        battle_dispatch_and_post(menu);
         break;
     case SCREEN_STEP_AI_MENU:
         battle_ai_step((ObjectHeader *)menu, cursor_word, *row_word, *table_word, table_word);
@@ -9064,45 +9023,54 @@ Next battle_runSubsystemSlice_81297C0(void) {
 }
 
 /* ── battleState_dispatchPhaseHandler_81297DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_runFrameUpdate has no typed C interface yet */
-static inline void call_sub_812B25C_sub_81297DC(u32 r0, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_runFrameUpdate);
+void advance_chip_animation(SubMenu *menu, BattleObject *menu_address);
+ClearedStageSlots sub_812982C_impl(SubMenu *battle_state);
+void menu_vpad_handler(SubMenu *menu, u32 *previous_row_out);
+void set_canceled_pose(SubMenu *menu);
+void finish_chip_anim_and_reset_state(SubMenu *battleObject);
+void run_battle_frame_battle_runFrameUpdate(u8 *obj, u32 anim_table_index, u32 *queue_word);
+
+/* Selectors of off_81297F4 (a byte offset; the ROM words, in order: 0x08129809, 0x0812982d, 0x08129871, 0x081298d5, 0x081298f9). */
+enum {
+    RUN_BATTLE_ADVANCE_CHIP_ANIM_AND_SET_ANIM1_ON3 = 0,
+    RUN_SUB = 4,
+    RUN_MENU_VERTICAL_LIST_TICK_INPUT = 8,
+    RUN_BATTLE_OBJ_SET_CANCELED_POSE = 12,
+    RUN_BATTLE_SET_STATE_BYTES_IF812_B318_ZERO = 16,
+};
+
+/* Run the handler of the menu's current substep (a byte offset into the handler table), then the frame update. */
+void battle_dispatch_and_post(SubMenu *menu) {
+    /* what the handlers leave in these is not read after the call */
+    u32 previous_row_out = 0;
+    u32 queueWord = 0; /* what the frame update leaves here is not read after the call */
+    switch (menu->JumpOffset03) {
+    case RUN_BATTLE_ADVANCE_CHIP_ANIM_AND_SET_ANIM1_ON3:
+        advance_chip_animation(menu, (BattleObject *)menu);
+        break;
+    case RUN_SUB:
+        sub_812982C_impl(menu);
+        break;
+    case RUN_MENU_VERTICAL_LIST_TICK_INPUT:
+        menu_vpad_handler(menu, &previous_row_out);
+        break;
+    case RUN_BATTLE_OBJ_SET_CANCELED_POSE:
+        set_canceled_pose(menu);
+        break;
+    case RUN_BATTLE_SET_STATE_BYTES_IF812_B318_ZERO:
+        finish_chip_anim_and_reset_state(menu);
+        break;
+    default: /* past the handler table */
+        break;
+    }
+    run_battle_frame_battle_runFrameUpdate((u8 *)menu, FRAME_ANIM_TABLE, &queueWord);
 }
 
-/* Dispatch through the battle-state jump table at off_81297F4, then post message 0x12. */
-
-/* register form: indirect call through game function-pointer table */
-static void dispatch_jump(u32 target) {
-    GUEST_CALL_ADDR(target);
-}
-
-/* register form: the jump-table handler is external guest code that communicates via
- * registers; after it returns we must read the mutated R4/R5/R6 to pass into
- * call_sub_812B25C_sub_81297DC, which leaves R5/R8–R12 in place for the caller. */
-void battle_dispatch_and_post(u32 r4, SubMenu *r5, u32 r6) {
-    u8 state_byte = LD8((u32)(uintptr_t)r5 + 3);
-    u32 target = LD32(A_off_81297F4 + state_byte);
-
-    /* Restore the registers the handler expects from the original caller. */
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R1 = state_byte;
-
-    dispatch_jump(target);
-
-    /* Handler returned to the point after bx; post follow-up message 0x12. */
-    call_sub_812B25C_sub_81297DC(0x12, R4, R5, R6);
-}
-
-/* battleState_dispatchPhaseHandler_81297DC(r4, r5, r6, r7, r10) -> r5 r8 r9 r10 r11 r12 */
+/* battleState_dispatchPhaseHandler_81297DC(r5 = menu) */
 Next battleState_dispatchPhaseHandler_81297DC(void) {
-    battle_dispatch_and_post(R4, G(SubMenu, R5), R6);
+    u32 saved_r5 = R5;
+    battle_dispatch_and_post(G(SubMenu, R5));
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -9134,7 +9102,7 @@ enum {
 /* Advance the chip animation frames, filling the next table slot if the step asks
  * for it. If the step reports "finishing", move to the next phase and switch the
  * sprite animation. */
-static void advance_chip_animation(SubMenu *menu, BattleObject *menu_address) {
+void advance_chip_animation(SubMenu *menu, BattleObject *menu_address) {
     call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129808 anim =
         call_battleObject_advanceChipAnimFrames_812B318_sub_8129808(menu->AnimArg, menu_address);
 
@@ -9175,13 +9143,8 @@ void run_object_chat_script(SubMenu *object);
 
 enum { SLOT_COUNT = 3, SLOT_STRIDE = 4, STAGE_SLOTS_CLEARED = 8 };
 
-struct sub_812982C_out {
-    u32 slot_table;
-    u32 scan_offset; /* byte offset of the slot where the scan ended */
-};
-
-static struct sub_812982C_out sub_812982C_impl(SubMenu *battle_state) {
-    struct sub_812982C_out result = {A_unk_20251A0, SLOT_COUNT * SLOT_STRIDE};
+ClearedStageSlots sub_812982C_impl(SubMenu *battle_state) {
+    ClearedStageSlots result = {A_unk_20251A0, SLOT_COUNT * SLOT_STRIDE};
 
     /* Stop if any slot's object still has its pending byte set. */
     for (u32 i = 0; i < SLOT_COUNT; i++) {
@@ -9208,7 +9171,7 @@ static struct sub_812982C_out sub_812982C_impl(SubMenu *battle_state) {
 /* sub_812982C(r5 = battle-state ptr, r10, lr) -> r4 r5 r6 */
 Next sub_812982C(void) {
     u32 battle_state = R5;
-    struct sub_812982C_out out = sub_812982C_impl(G(SubMenu, battle_state));
+    ClearedStageSlots out = sub_812982C_impl(G(SubMenu, battle_state));
     R4 = out.slot_table;
     R5 = battle_state;
     R6 = out.scan_offset;
@@ -9246,7 +9209,7 @@ static inline void call_PlaySoundEffect_sub_8129870(u32 sound_id, u32 sound_para
  * On B press, play the exit sound and advance to the "cancel" sub-state.
  * The row the cursor was on at entry is also handed back through previous_row_out;
  * it is stored before the chat script runs, so the script may replace it. */
-static void menu_vpad_handler(SubMenu *menu, u32 *previous_row_out) {
+void menu_vpad_handler(SubMenu *menu, u32 *previous_row_out) {
     u16 pressed = eToolkit.JoypadPtr->Pressed;
     u8 previous_row = menu->RowIndex;
 
@@ -9299,7 +9262,7 @@ Result_812B318 process_dealloc_slots(u32 slot_count, BattleObject *entity_base);
 
 enum { CHIP_ANIM_SLOT_COUNT = 3, CANCELED_POSE_ANIM_ARG = 3, CANCELED_POSE_ROW_LIMIT = 2 };
 
-static void set_canceled_pose(SubMenu *menu) {
+void set_canceled_pose(SubMenu *menu) {
     Result_812B318 advance = process_dealloc_slots(CHIP_ANIM_SLOT_COUNT, (BattleObject *)menu);
 
     /* Animation finished: switch the object to the canceled pose. */
@@ -10689,53 +10652,44 @@ Next menu_screens3TickSpritesAndFade_8129EE4(void) {
 }
 
 /* ── sub_8129F04 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 offset;
-} call_eStruct200BC30_getJumpOffset00_result_sub_8129F04;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_sub_8129F04 call_eStruct200BC30_getJumpOffset00_sub_8129F04(
-    void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_sub_8129F04){R0};
+u32 run_kind_handler(SubMenu *menu, u32 object_addr, u32 value_b, u32 value_c, u32 object_state, u32 value_d,
+                     u32 value_e, u32 aux, u32 value_f);
+void dispatch_state_handler_sub_8129FE0(SubMenu *state_ptr);
+JumpOffsetResult read_jump_offset00(void);
+void run_wait_state_step(SubMenu *menu, u32 *queue_word);
+void commit_sprite(const SubMenu *menu);
+
+/* Selectors of off_8129F1C (a byte offset; the ROM words, in order: 0x08129f29, 0x08129fe1, 0x08129fe1). */
+enum {
+    RUN_OBJECT_DRAW_BY_KIND_THEN_COMMIT = 0,
+    RUN_SUB_8129F04 = 4,
+    RUN_SUB_2 = 8,
+};
+
+/* Run the handler of the link state (a byte offset into the handler table), then the update of the waiting state. */
+static void run_jump_table_step(SubMenu *menu, u32 value_b, u32 value_c, u32 object_state, u32 value_d, u32 value_e,
+                                u32 aux, u32 value_f) {
+    u32 queueWord = 0; /* what the frame update leaves here is not read after the call */
+    switch (read_jump_offset00().offset_byte) {
+    case RUN_OBJECT_DRAW_BY_KIND_THEN_COMMIT:
+        commit_sprite((SubMenu *)(uintptr_t)run_kind_handler(menu, (uintptr_t)menu, value_b, value_c, object_state,
+                                                             value_d, value_e, aux, value_f));
+        break;
+    case RUN_SUB_8129F04:
+    case RUN_SUB_2:
+        dispatch_state_handler_sub_8129FE0(menu);
+        break;
+    default: /* past the handler table */
+        break;
+    }
+    run_wait_state_step(menu, &queueWord);
 }
 
-/* register form: generated wrapper: battle_stepWaitForStateRunUpdate has no typed C interface yet */
-static inline void call_battle_stepWaitForStateRunUpdate(u32 entity, u32 step_arg) {
-    R5 = entity;
-    R6 = step_arg;
-    GUEST_CALL(battle_stepWaitForStateRunUpdate);
-}
-
-/* sub_8129F04: pick a routine from the step handler jump table using the value
- * returned by getJumpOffset00 (a byte offset into the table), run it, then
- * run battle_stepWaitForStateRunUpdate. */
-
-/* Calls the guest routine at `target` (a jump-table entry with the thumb bit set).
- * The routine sees the guest registers as they are. */
-static void call_jump_table_entry(
-    u32 target) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(target);
-}
-
-/* register form: the routine called through the table may change the step argument,
- * and the step wait that follows reads it. C can't return it from the
- * indirect call, so it is read from the register after the call. */
-static u32 step_arg_after_jump_table_entry(void) {
-    return R6;
-}
-
-/* The entity is preserved across the indirect call (it is not in the clobber list), so the
- * value taken at entry is the one the step wait needs. */
-static void run_jump_table_step(u32 entity) {
-    u32 offset = call_eStruct200BC30_getJumpOffset00_sub_8129F04().offset;
-    u32 target = off_8129F1C[offset / sizeof(*off_8129F1C)]; /* Step handler jump table */
-    call_jump_table_entry(target);
-    call_battle_stepWaitForStateRunUpdate(entity, step_arg_after_jump_table_entry());
-}
-
+/* sub_8129F04(r5 = menu) */
 Next sub_8129F04(void) {
-    run_jump_table_step(R5);
+    u32 saved_r5 = R5;
+    run_jump_table_step(G(SubMenu, R5), R3, R4, R6, R8, R9, R11, R12);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -10757,8 +10711,8 @@ enum { KIND_LINK_INIT = 0, KIND_WAIT_CANCEL = 4 };
 /* Run the handler for the object's kind. Returns the address of the object to
  * commit: the link setup may replace it, the other handler keeps it. The other
  * values are what the handlers were entered with. */
-static u32 run_kind_handler(SubMenu *menu, u32 object_addr, u32 value_b, u32 value_c, u32 object_state, u32 value_d,
-                            u32 value_e, u32 aux, u32 value_f) {
+u32 run_kind_handler(SubMenu *menu, u32 object_addr, u32 value_b, u32 value_c, u32 object_state, u32 value_d,
+                     u32 value_e, u32 aux, u32 value_f) {
     switch (menu->JumpOffset02) {
     case KIND_LINK_INIT:
         return setup_link_state((BattleObject *)menu, object_addr);
@@ -10772,7 +10726,7 @@ static u32 run_kind_handler(SubMenu *menu, u32 object_addr, u32 value_b, u32 val
 }
 
 /* Commit the object's sprite if it is visible. */
-static void commit_sprite(const SubMenu *menu) {
+void commit_sprite(const SubMenu *menu) {
     u32 row = 0;
     u32 table = 0;
 
@@ -10781,8 +10735,10 @@ static void commit_sprite(const SubMenu *menu) {
 }
 
 Next object_drawByKindThenCommit_8129F28(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     R5 = run_kind_handler(G(SubMenu, R5), R5, R3, R4, R6, R8, R9, R11, R12);
     commit_sprite(G(SubMenu, R5));
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -10982,7 +10938,7 @@ static void call_guest_handler(u32 handler, u32 index) {
 
 /* Dispatches on the byte at state_ptr+2. The table is indexed by byte offset,
  * not by word index, so the byte is used directly as the offset. */
-static void dispatch_state_handler(SubMenu *state_ptr) {
+void dispatch_state_handler_sub_8129FE0(SubMenu *state_ptr) {
     u32 index = state_ptr->JumpOffset02;
     u32 handler = off_8129FF4[index / sizeof(*off_8129FF4)];
     call_guest_handler(handler, index);
@@ -10990,7 +10946,7 @@ static void dispatch_state_handler(SubMenu *state_ptr) {
 
 /* sub_8129FE0(r5 = state pointer) -> r5 r6 r10 r11 as left by the handler */
 Next sub_8129FE0(void) {
-    dispatch_state_handler(G(SubMenu, R5));
+    dispatch_state_handler_sub_8129FE0(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11019,7 +10975,7 @@ enum { MENU_STATE_LINK_STARTED = 4, LINK_STARTED_COUNT = 3 };
 
 /* Start the sub-menu: draw sprites, reset the CRT, and bring up the link session.
  * If the session came up, reset the link state and advance the menu. */
-static void dispatch_subMenuByIndex(SubMenu *menu) {
+void dispatch_subMenuByIndex(SubMenu *menu) {
     u32 interrupt_enable_register;
     call_sprite_drawIfFlagSet_812B504_menu_subMenu_dispatchByIndex_812A008(menu);
     call_crt0_start_800027C();
@@ -11059,28 +11015,28 @@ enum {
 /* Per-frame update: draw the sprite and count the timer down. On expiry, set
  * the object's state and start its dialogue script. Every frame, if the
  * wireless adapter ID matches, move the object to the adapter-found state. */
-static void update_timer_dialogue(Rec_update_timer_dialogue_self *self, u32 drawRow, u32 drawTable) {
+void update_timer_dialogue(SubMenu *self, u32 drawRow, u32 drawTable) {
     /* The draw may replace the row and table, which the ID check then receives. */
     sprite_drawIfFlagSet((const SubMenu *)self, false, false, &drawRow, &drawTable);
 
-    if (--self->unk_28 == 0) {
-        self->unk_01 = STATE_TIMER_EXPIRED;
-        self->unk_02 = SUBSTATE_TIMER_EXPIRED;
-        self->unk_10 = TIMER_EXPIRED_UNK_10;
+    if (--self->PieceXOrCount == 0) {
+        self->JumpOffset01 = STATE_TIMER_EXPIRED;
+        self->JumpOffset02 = SUBSTATE_TIMER_EXPIRED;
+        self->TextParam = TIMER_EXPIRED_UNK_10;
 
         run_chatbox_text_script(TIMER_DIALOGUE_SCRIPT);
     }
 
     RfuResetResult reset = reset_rfu_and_read_id(drawRow, drawTable);
     if (reset.status == RFU_ID_WIRELESS_ADAPTER) {
-        self->unk_01 = STATE_ADAPTER_FOUND;
-        self->unk_02 = SUBSTATE_ADAPTER_FOUND;
+        self->JumpOffset01 = STATE_ADAPTER_FOUND;
+        self->JumpOffset02 = SUBSTATE_ADAPTER_FOUND;
     }
 }
 
 /* object_timerDialogueUpdate(r5 = object) */
 Next object_timerDialogueUpdate(void) {
-    update_timer_dialogue(G(Rec_update_timer_dialogue_self, R5), R2, R3);
+    update_timer_dialogue(G(SubMenu, R5), R2, R3);
     RETURN_TO_CALLER();
 }
 
@@ -11874,40 +11830,45 @@ Next chatbox_runLinkPairSceneStep(void) {
 }
 
 /* ── battle_stepDispatchByEntityArg2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_stepWaitForStateRunUpdate has no typed C interface yet */
-static inline void call_battle_stepWaitForStateRunUpdate_battle_stepDispatchByEntityArg2(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_stepWaitForStateRunUpdate);
+void step_comm_state(u8 *comm);
+void update_link_message(SubMenu *screen);
+void run_scene_init_step(SubMenu *scene, u32 arg6, u32 arg7, u32 arg8, u32 arg9, u32 arg11, u32 arg12);
+void run_wait_state_step(SubMenu *menu, u32 *queue_word);
+
+/* Selectors of off_812AC04 (a byte offset; the ROM words, in order: 0x0812ac1b, 0x0812ac81, 0x0812ac81, 0x0812acf1). */
+enum {
+    RUN_LINK_STEP_COMM_STATE = 0,
+    RUN_LINK_STEP_RUN_SCRIPT_WAIT_BUTTON = 4,
+    RUN_LINK_STEP_RUN_SCRIPT_WAIT_BUTTON_2 = 8,
+    RUN_BATTLE_RUN_SCENE_INIT_STEP = 12,
+};
+
+/* Run the handler of the communication menu's current step (a byte offset into the handler table), then the update of the
+ * waiting state. */
+static void dispatch_entity_step(SubMenu *menu, u32 arg6, u32 arg7, u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
+    u32 queueWord = 0; /* what the frame update leaves here is not read after the call */
+    switch (menu->JumpOffset02) {
+    case RUN_LINK_STEP_COMM_STATE:
+        step_comm_state((u8 *)menu);
+        break;
+    case RUN_LINK_STEP_RUN_SCRIPT_WAIT_BUTTON:
+    case RUN_LINK_STEP_RUN_SCRIPT_WAIT_BUTTON_2:
+        update_link_message(menu);
+        break;
+    case RUN_BATTLE_RUN_SCENE_INIT_STEP:
+        run_scene_init_step(menu, arg6, arg7, arg8, arg9, arg11, arg12);
+        break;
+    default: /* past the handler table */
+        break;
+    }
+    run_wait_state_step(menu, &queueWord);
 }
 
-/* battle_stepDispatchByEntityArg2 (0812ABEC): run the step handler chosen by the byte at
- * entity+2 (an offset into the table at A_off_812AC04), then the common
- * battle_stepWaitForStateRunUpdate with the entity in r5 and r6. */
-
-/* register form: the handler is an arbitrary guest routine that may change r5 and r6, and
- * battle_stepWaitForStateRunUpdate must receive those post-handler values. GUEST_CALL_ADDR
- * returns only r0, so the updated r5 and r6 can only be read from the guest registers after
- * the handler returns. The handler is entered with r0 = its address and r1 = the table offset,
- * as in the original. */
-static void run_step_handler_then_update(u32 handler) {
-    GUEST_CALL_ADDR(handler);
-    call_battle_stepWaitForStateRunUpdate_battle_stepDispatchByEntityArg2(R5, R6);
-}
-
-/* Read the handler table entry for this entity's step state. */
-static void dispatch_entity_step(Rec_dispatch_entity_step_entity *entity) {
-    u32 table_offset = entity->unk_02;
-    u32 handler = off_812AC04[table_offset / sizeof(*off_812AC04)];
-    run_step_handler_then_update(handler);
-}
-
+/* battle_stepDispatchByEntityArg2(r5 = menu) */
 Next battle_stepDispatchByEntityArg2(void) {
-    /* The original's push {lr} / pop {pc} saves the caller's lr; the calls below overwrite it. */
-    u32 return_addr = LR;
-    dispatch_entity_step(G(Rec_dispatch_entity_step_entity, R5));
-    LR = return_addr;
+    u32 saved_r5 = R5;
+    dispatch_entity_step(G(SubMenu, R5), R6, R7, R8, R9, R11, R12);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -12417,174 +12378,54 @@ Next link_commMenuStepMatchPeerRecords_812AD04(void) {
 }
 
 /* ── commMenu_runStateHandlerAndDraw_812ADFC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1;
-} call_eStruct200BC30_getJumpOffset00_result_commMenu_runStateHandlerAndDraw_812ADFC;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_commMenu_runStateHandlerAndDraw_812ADFC
-call_eStruct200BC30_getJumpOffset00_commMenu_runStateHandlerAndDraw_812ADFC(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_commMenu_runStateHandlerAndDraw_812ADFC){R0, R1};
-}
+void step_comm_state(u8 *comm);
+SubMenu *dispatch_event_by_offset(u32 object_addr, SubMenu *menu, BattleObject *object);
+void init_battle_scene_from_fade(SubMenu *scene);
+JumpOffsetResult read_jump_offset00(void);
+void run_wait_state_step(SubMenu *menu, u32 *queue_word);
+void step_battle_frame_sub_803C612(void);
+SpriteDrawFlags sprite_drawIfFlagSet(const SubMenu *menu, bool carry, bool overflow, u32 *row, u32 *table);
 
-typedef struct {
-    u32 r2, r3, r4;
-    SubMenu *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_sub_803C612_result;
-/* register form: generated wrapper: battle_stepFrameWithS200A290_803C612 has no typed C interface yet */
-static inline call_sub_803C612_result call_sub_803C612(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
-                                                       u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrameWithS200A290_803C612);
-    return (call_sub_803C612_result){R2,
-                                     R3,
-                                     R4,
-                                     G(SubMenu, R5),
-                                     R6,
-                                     R7,
-                                     R8,
-                                     R9,
-                                     R10,
-                                     R11,
-                                     R12,
-                                     ZERO_FLAG(),
-                                     NEGATIVE_FLAG(),
-                                     CARRY_FLAG(),
-                                     OVERFLOW_FLAG()};
-}
+/* Selectors of off_812AE30 (a byte offset; the ROM words, in order: 0x0812ac1b, 0x0812ae3d, 0x0812ae75). */
+enum {
+    RUN_LINK_STEP_COMM_STATE_812ADFC = 0,
+    RUN_CHATBOX_DISPATCH_EVENT_BY_OFFSET = 4,
+    RUN_BATTLE_INIT_SCENE_FROM_FADE = 8,
+};
 
-typedef struct {
-    u32 r2, r3, r4, r5, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_battle_stepWaitForStateRunUpdate_result_commMenu_runStateHandlerAndDraw_812ADFC;
-/* register form: generated wrapper: battle_stepWaitForStateRunUpdate has no typed C interface yet */
-static inline call_battle_stepWaitForStateRunUpdate_result_commMenu_runStateHandlerAndDraw_812ADFC
-call_battle_stepWaitForStateRunUpdate_commMenu_runStateHandlerAndDraw_812ADFC(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_stepWaitForStateRunUpdate);
-    return (call_battle_stepWaitForStateRunUpdate_result_commMenu_runStateHandlerAndDraw_812ADFC){
-        R2, R3, R4, R5, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_sprite_drawIfFlagSet_812B504_result_commMenu_runStateHandlerAndDraw_812ADFC;
-/* register form: generated wrapper: sprite_drawIfFlagSet_812B504 has no typed C interface yet */
-static inline call_sprite_drawIfFlagSet_812B504_result_commMenu_runStateHandlerAndDraw_812ADFC
-call_sprite_drawIfFlagSet_812B504_commMenu_runStateHandlerAndDraw_812ADFC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_drawIfFlagSet_812B504);
-    return (call_sprite_drawIfFlagSet_812B504_result_commMenu_runStateHandlerAndDraw_812ADFC){
-        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-#define JUMP_OFFSET_8 8
-
-/* r5 and r6 as the state handler leaves them. */
-typedef struct {
-    u32 menu;
-    u32 r6;
-} CommMenuHandlerRegs;
-
-/* Exit flags: C and V are those of addA + addB, N and Z are those of nzValue. */
-typedef struct {
-    u32 nzValue;
-    u32 addA;
-    u32 addB;
-} CommMenuExitFlags;
-
-/* register form: calls the state handler through its table address; the following
- * battle step needs r5 and r6 exactly as the handler leaves them. */
-static CommMenuHandlerRegs call_commMenuStateHandler(u32 handler, u32 stateOffset) {
-    CommMenuHandlerRegs regs;
-
-    R0 = handler;
-    R1 = stateOffset;
-    GUEST_CALL_ADDR(handler);
-    regs.menu = R5;
-    regs.r6 = R6;
-    return regs;
-}
-
-/* Pick operands that reproduce the given flags. */
-static CommMenuExitFlags commMenu_encodeFlags(bool n, bool z, bool c, bool v) {
-    CommMenuExitFlags flags;
-
-    if (z) {
-        flags.nzValue = 0;
-    } else if (n) {
-        flags.nzValue = 0x80000000;
-    } else {
-        flags.nzValue = 1;
+/* Run one frame of the communication menu: the handler of its step (a byte offset into the handler table), the update of
+ * the waiting state, and its sprite while the link state is at 0. */
+static void commMenu_runStateHandlerAndDraw(SubMenu *menu) {
+    u32 queueWord = 0; /* what the frame update leaves here is not read after the call */
+    u32 row = 0;
+    u32 table = 0;
+    if (read_jump_offset00().offset_byte == LINK_STATE_MENU && menu->JumpOffset02 != 0) {
+        step_battle_frame_sub_803C612();
     }
-
-    if (c && v) {
-        flags.addA = 0x80000000;
-        flags.addB = 0x80000000;
-    } else if (c) {
-        flags.addA = 0xFFFFFFFF;
-        flags.addB = 1;
-    } else if (v) {
-        flags.addA = 0x7FFFFFFF;
-        flags.addB = 1;
-    } else {
-        flags.addA = 0;
-        flags.addB = 0;
+    switch (menu->JumpOffset02) {
+    case RUN_LINK_STEP_COMM_STATE_812ADFC:
+        step_comm_state((u8 *)menu);
+        break;
+    case RUN_CHATBOX_DISPATCH_EVENT_BY_OFFSET:
+        dispatch_event_by_offset((uintptr_t)menu, menu, (BattleObject *)menu);
+        break;
+    case RUN_BATTLE_INIT_SCENE_FROM_FADE:
+        init_battle_scene_from_fade(menu);
+        break;
+    default: /* past the handler table */
+        break;
     }
-    return flags;
+    run_wait_state_step(menu, &queueWord);
+    if (read_jump_offset00().offset_byte == 0) {
+        sprite_drawIfFlagSet(menu, false, false, &row, &table);
+    }
 }
 
-/* Run one frame of the comm menu: its current state handler, then the battle
- * state update, then draw its sprite if the jump offset is 0. */
-static CommMenuExitFlags commMenu_runStateHandlerAndDraw(SubMenu *menu, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8,
-                                                         u32 r9, u32 r11, u32 r12) {
-    u32 stateOffset;
-    u32 handler;
-    u32 jumpOffset;
-    CommMenuHandlerRegs afterHandler;
-    call_battle_stepWaitForStateRunUpdate_result_commMenu_runStateHandlerAndDraw_812ADFC afterStep;
-    call_sprite_drawIfFlagSet_812B504_result_commMenu_runStateHandlerAndDraw_812ADFC drawn;
-
-    if (call_eStruct200BC30_getJumpOffset00_commMenu_runStateHandlerAndDraw_812ADFC().r0 == JUMP_OFFSET_8 &&
-        menu->JumpOffset02 != 0) {
-        menu = call_sub_803C612(r2, r3, r4, r6, r7, r8, r9, r11, r12).r5;
-    }
-
-    /* link_stepCommState, chatbox_dispatchEventByOffset or battle_initSceneFromFade */
-    stateOffset = menu->JumpOffset02;
-    handler = off_812AE30[stateOffset / sizeof(*off_812AE30)];
-    afterHandler = call_commMenuStateHandler(handler, stateOffset);
-
-    afterStep = call_battle_stepWaitForStateRunUpdate_commMenu_runStateHandlerAndDraw_812ADFC(afterHandler.menu,
-                                                                                              afterHandler.r6);
-
-    jumpOffset = call_eStruct200BC30_getJumpOffset00_commMenu_runStateHandlerAndDraw_812ADFC().r0;
-    if (jumpOffset != 0) {
-        /* flags of `cmp jumpOffset, #0`: C set, V clear */
-        return commMenu_encodeFlags((s32)jumpOffset < 0, false, true, false);
-    }
-
-    drawn = call_sprite_drawIfFlagSet_812B504_commMenu_runStateHandlerAndDraw_812ADFC(afterStep.r5);
-    return commMenu_encodeFlags(drawn.n, drawn.z, drawn.c, drawn.v);
-}
-
+/* commMenu_runStateHandlerAndDraw_812ADFC(r5 = menu) */
 Next commMenu_runStateHandlerAndDraw_812ADFC(void) {
-    CommMenuExitFlags flags = commMenu_runStateHandlerAndDraw(G(SubMenu, R5), R2, R3, R4, R6, R7, R8, R9, R11, R12);
-    SET_FLAGS_ADD(flags.addA, flags.addB);
-    SET_FLAGS_NZ(flags.nzValue);
+    u32 saved_r5 = R5;
+    commMenu_runStateHandlerAndDraw(G(SubMenu, R5));
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -12605,7 +12446,7 @@ enum {
 /* chatbox_dispatchEventByOffset: 0812AE3C-0812AE74 THUMB
  * Dispatches the chatbox event on the jump offset: either advances the menu choice
  * or starts a screen fade. Returns the event object, as the menu step may replace it. */
-static SubMenu *dispatch_event_by_offset(u32 object_addr, SubMenu *menu, BattleObject *object) {
+SubMenu *dispatch_event_by_offset(u32 object_addr, SubMenu *menu, BattleObject *object) {
     /* If the hold flag is set and the release flag is clear, there is nothing to dispatch. */
     if (chatbox_mask_eFlags(EVENT_FLAG_HOLD) != 0) {
         if (chatbox_mask_eFlags(EVENT_FLAG_RELEASE) == 0) {
@@ -12740,7 +12581,7 @@ call_rfu_waitREQComplete_battle_initSceneFromFade(void) {
         R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-static void init_battle_scene_from_fade(SubMenu *scene) {
+void init_battle_scene_from_fade(SubMenu *scene) {
     if (call_IsScreenFadeActive_battle_initSceneFromFade()) {
         return;
     }
@@ -12821,71 +12662,32 @@ Next pet_tickEntitiesAndExitToMap_812AEC8(void) {
 }
 
 /* ── battle_object_updateDispatcher_812AEE0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_sub_812B26C_result;
-/* register form: generated wrapper: battle_stepWaitForStateRunUpdate has no typed C interface yet */
-static inline call_sub_812B26C_result call_sub_812B26C(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_stepWaitForStateRunUpdate);
-    return (call_sub_812B26C_result){
-        R0, R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+u32 poll_menu_sub_state(u32 menu_addr, BattleObject *menu);
+void run_wait_state_step(SubMenu *menu, u32 *queue_word);
+
+/* Selectors of off_812AEF8 (a byte offset; the ROM words, in order: 0x0812aefd). */
+enum {
+    RUN_CHATBOX_CHECK_MASK_POLL_INPUTS = 0,
+};
+
+/* Run the handler of the menu's current step (a byte offset into the handler table), then the update of the waiting state. */
+static void update_battle_object(SubMenu *menu) {
+    u32 queueWord = 0; /* what the frame update leaves here is not read after the call */
+    switch (menu->JumpOffset02) {
+    case RUN_CHATBOX_CHECK_MASK_POLL_INPUTS:
+        poll_menu_sub_state((uintptr_t)menu, (BattleObject *)menu);
+        break;
+    default: /* past the handler table */
+        break;
+    }
+    run_wait_state_step(menu, &queueWord);
 }
 
-/* Battle object update dispatcher (battle_object_updateDispatcher_812AEE0).
- *
- * r5 points to a battle object; byte 2 of the object selects one update
- * handler from the table at off_812AEF8. The original performs the call
- * with `mov lr, pc; bx r0`, so each handler is entered with r0 = its own
- * table entry (handlers reach the parameter data stored after their code
- * through it) and r1 = the selector byte, while r5/r6/r10 pass through
- * unchanged. When the handler returns, the shared post-update routine
- * battle_stepWaitForStateRunUpdate runs with the r5/r6 the handler left behind; its results
- * in r5 r8 r9 r10 r11 r12 are this function's outputs. */
-
-/* register form: one-shot helper for the dispatch-table call — the
- * handler address is only known at runtime (mov lr, pc; bx r0), so no
- * generated wrapper covers it, and the handler must see r5/r6/r10
- * exactly as they sit in the guest register file. */
-static void call_handler_from_table(u32 handler, u32 table_entry, u32 selector) {
-    R0 = table_entry;
-    R1 = selector;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* register form: the handler is selected at runtime from the dispatch
- * table, so which registers it clobbers (notably r5/r6, which the
- * post-update routine then consumes) cannot be expressed in typed C —
- * the state after the indirect call has to be read back from the guest
- * register file, and the final outputs written back there. */
-static void update_battle_object(void) {
-    u32 selector = LD8(R5 + 2);
-    u32 handler = LD32(A_off_812AEF8 + selector);
-
-    /* mov lr, pc; bx r0: run the selected update handler with
-     * r0 = its own table entry, r1 = the selector byte. */
-    call_handler_from_table(handler, handler, selector);
-
-    /* Shared tail: the post-update step runs on the object state as the
-     * handler left it (r10 passes through the wrapper untouched). */
-    call_sub_812B26C_result post = call_sub_812B26C(R5, R6);
-
-    R5 = post.r5;
-    R8 = post.r8;
-    R9 = post.r9;
-    R10 = post.r10;
-    R11 = post.r11;
-    R12 = post.r12;
-}
-
+/* battle_object_updateDispatcher_812AEE0(r5 = menu) */
 Next battle_object_updateDispatcher_812AEE0(void) {
-    /* Everything happens in register form: update_battle_object() runs
-     * the dispatched handler plus the shared post-update routine and
-     * leaves the outputs (r5 r8 r9 r10 r11 r12) in the guest registers. */
-    update_battle_object();
+    u32 saved_r5 = R5;
+    update_battle_object(G(SubMenu, R5));
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -12902,7 +12704,7 @@ enum {
 /* Advances the menu's choice sub-state unless the gate flag is set and the allow
  * flag is clear. Returns the menu record's address as the step leaves it, or
  * unchanged when the step is skipped. */
-static u32 poll_menu_sub_state(u32 menu_addr, BattleObject *menu) {
+u32 poll_menu_sub_state(u32 menu_addr, BattleObject *menu) {
     if (chatbox_mask_eFlags(CHATBOX_FLAG_GATE) != 0 && chatbox_mask_eFlags(CHATBOX_FLAG_ALLOW) == 0) {
         return menu_addr;
     }
@@ -14025,126 +13827,55 @@ Next pet_updateDefaultNaviSceneStep(void) {
 }
 
 /* ── ow_postBattleResetState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 screen_fade_active_flag(void);
-/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
-static inline bool call_IsScreenFadeActive_ow_postBattleResetState(void) {
-    u32 result = screen_fade_active_flag();
-    return (u32)result == (u32)1;
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_battle_resetEStructRecords_8046664_result_ow_postBattleResetState;
-/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
-static inline call_battle_resetEStructRecords_8046664_result_ow_postBattleResetState
-call_battle_resetEStructRecords_8046664_ow_postBattleResetState(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-    return (call_battle_resetEStructRecords_8046664_result_ow_postBattleResetState){
-        R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r5;
-} call_chatbox_8040818_result_ow_postBattleResetState;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_ow_postBattleResetState call_chatbox_8040818_ow_postBattleResetState(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_ow_postBattleResetState){R5};
-}
-
+void reset_records(u32 *flag_word);
+u32 hide_chatbox_visible(void);
 u32 free_object_types(u32 type_mask);
-/* generated wrapper: FreeAllObjectsOfSpecifiedTypes calls its typed function free_object_types directly (C values, no guest registers) */
-static inline void call_FreeAllObjectsOfSpecifiedTypes(u32 type_mask) {
-    free_object_types(type_mask);
-}
-
 NpcResetResult clear_overworld_npc_active_words(void);
-/* generated wrapper: npc_clearOverworldNpcStateWord_8004702 calls its typed function clear_overworld_npc_active_words directly (C values, no guest registers) */
-static inline void call_npc_clearOverworldNpcStateWord_8004702(void) {
-    clear_overworld_npc_active_words();
-}
-
 void zero_fill_struct200a6a0(void);
-/* generated wrapper: zeroFill_80024A2 calls its typed function zero_fill_struct200a6a0 directly (C values, no guest registers) */
-static inline void call_zeroFill_80024A2_ow_postBattleResetState(void) {
-    zero_fill_struct200a6a0();
-}
-
 void init_effect_state(void);
-/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
-static inline void call_scenario_initEffectState_8003962_ow_postBattleResetState(void) {
-    init_effect_state();
-}
-
-void init_struct_2001010(void);
-/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
-static inline void call_zeroFill_8003AB2_ow_postBattleResetState(void) {
-    init_struct_2001010();
-}
-
+InitStruct2001010Flags init_work_area(bool carry, bool overflow);
 u32 randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers(void);
-/* generated wrapper: RandomizeExtraToolkitPointers calls its typed function randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers directly (C values, no guest registers) */
-static inline void call_RandomizeExtraToolkitPointers(void) {
-    randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers();
-}
-
-EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
-/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
-static inline void call_ClearEventFlagFromImmediate_ow_postBattleResetState(u32 high, u32 low) {
-    story_flag_clear_from_immediate(high, low);
-}
-
-u32 get_battle_settings_address(void);
-/* generated wrapper: getBattleSettings_200AF60 calls its typed function get_battle_settings_address directly (C values, no guest registers) */
-static inline u32 call_getBattleSettings_200AF60(void) {
-    return get_battle_settings_address();
-}
-
+EventFlagByte story_flag_clear(u32 flag);
 void init_battle_structs_and_vram(BattleSettingsRecord *settings);
+u32 get_battle_settings_address(void);
 
-/* ow_postBattleResetState: 0812B640-0812B698 THUMB
- * Resets the overworld after a battle. r5 is the overworld state base.
- * If no screen fade is active, nothing is reset. */
+enum {
+    SCREEN_FADE_ACTIVE = 1,
+    BATTLE_STATE_SETS_MENU_FLAG = 4,
+    MENU_FLAG_AFTER_BATTLE = 0x02,
+    MENU_STEP_AFTER_RESET = 8,
+    POST_BATTLE_FREED_OBJECT_TYPES = 0x21
+};
+
+/* Reset the overworld after a battle and set up the next one, once no screen fade is running. */
 void post_battle_reset_state(SubMenu *overworld) {
-    /* Battle state 4 also sets bit 1 of the overworld flags byte. */
-    if (eStruct203F7D8.Unk_01 == 4) {
-        overworld->MenuFlags = overworld->MenuFlags | 0x02;
+    u32 flag_word;
+    if (eStruct203F7D8.Unk_01 == BATTLE_STATE_SETS_MENU_FLAG) {
+        overworld->MenuFlags |= MENU_FLAG_AFTER_BATTLE;
     }
-
-    /* Z is set when no fade is running; then there is nothing to reset. */
-    if (call_IsScreenFadeActive_ow_postBattleResetState()) {
+    if (screen_fade_active_flag() == SCREEN_FADE_ACTIVE) {
         return;
     }
-
-    overworld->JumpOffset02 = 0x08;
-
-    call_battle_resetEStructRecords_8046664_result_ow_postBattleResetState reset =
-        call_battle_resetEStructRecords_8046664_ow_postBattleResetState();
-    /* chatbox_8040818 leaves the r5 that FreeAllObjectsOfSpecifiedTypes receives. */
-    u32 chatbox_r5 = call_chatbox_8040818_ow_postBattleResetState().r5;
-    call_FreeAllObjectsOfSpecifiedTypes(0x21);
-
-    call_npc_clearOverworldNpcStateWord_8004702();
-    call_zeroFill_80024A2_ow_postBattleResetState();
-    call_scenario_initEffectState_8003962_ow_postBattleResetState();
-    call_zeroFill_8003AB2_ow_postBattleResetState();
-    call_RandomizeExtraToolkitPointers();
-
-    /* Clear event flags EVENT_172D and EVENT_172F (flag IDs 0x172D and 0x172F). */
-    call_ClearEventFlagFromImmediate_ow_postBattleResetState(0x17, 0x2D);
-    call_ClearEventFlagFromImmediate_ow_postBattleResetState(0x17, 0x2F);
-
-    u32 battle_settings = call_getBattleSettings_200AF60();
-    init_battle_structs_and_vram(G(BattleSettingsRecord, battle_settings));
+    overworld->JumpOffset02 = MENU_STEP_AFTER_RESET;
+    reset_records(&flag_word);
+    hide_chatbox_visible();
+    free_object_types(POST_BATTLE_FREED_OBJECT_TYPES);
+    clear_overworld_npc_active_words();
+    zero_fill_struct200a6a0();
+    init_effect_state();
+    init_work_area(false, false);
+    randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers();
+    story_flag_clear(EVENT_172D);
+    story_flag_clear(EVENT_172F);
+    init_battle_structs_and_vram((BattleSettingsRecord *)(uintptr_t)get_battle_settings_address());
 }
 
-/* Adapter. The wrappers leave their results and flags in the guest registers,
- * so the adapter writes no results and sets no flags itself. The final flags
- * come from IsScreenFadeActive (early exit) or initBattleStructsAndVram_80071D4. */
+/* ow_postBattleResetState(r5 = the overworld menu) */
 Next ow_postBattleResetState(void) {
+    u32 saved_r5 = R5;
     post_battle_reset_state(G(SubMenu, R5));
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -14482,310 +14213,172 @@ Next e_incS2001c04CounterAIfState1_812B7E0(void) {
 }
 
 /* ── link_runCommMenuFrame_812B80C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1;
-} call_eStruct200BC30_getJumpOffset00_result_sub_812B80C;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_sub_812B80C call_eStruct200BC30_getJumpOffset00_sub_812B80C(
-    void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_sub_812B80C){R0, R1};
+void update_link_end_step(SubMenu *state);
+RecvQueueResult recv_queue_entries(u32 arg3, u32 arg4, SubMenu *state, u32 arg6, u32 arg7, u32 arg8, u32 arg9,
+                                   u32 arg11, u32 arg12);
+LinkMatchResult link_matchPartner(SubMenu *state, bool checkMarker, u32 link_address);
+LinkCheckResult check_link_connection_type(SubMenu *menu, LinkCheckResult out);
+void dispatch_substate_handler(SubMenu *link_state, u32 sound_param, u32 stop_arg_a, u32 stop_arg_b, u32 held_r3);
+void run_event_handler(const SubMenu *state, Rec_init_battle_scene_sub_8129248_state_r5 *scene);
+void dispatch_scene_init_state(SubMenu *scene);
+JumpOffsetResult read_jump_offset00(void);
+void run_battle_frame_battle_runFrameUpdate(u8 *obj, u32 anim_table_index, u32 *queue_word);
+CustomCursorDraw draw_custom_chip_cursor(u32 x, u32 y, u32 transfer_size, u32 queue_word);
+void draw_battle_bottom_bar(void);
+
+/* The step that compares the two players' records draws its own screen at its last substep. */
+static bool is_partner_check_screen_link_runCommMenuFrame_812B80C(const SubMenu *menu) {
+    return menu->JumpOffset02 == PARTNER_CHECK_STEP && menu->JumpOffset03 == PARTNER_CHECK_LAST_SUBSTEP;
 }
 
-typedef struct {
-    u32 r2, r3, r4;
-    SubMenu *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_battle_drawBattleBottomBar_result_sub_812B80C;
-/* register form: generated wrapper: battle_drawBattleBottomBar has no typed C interface yet */
-static inline call_battle_drawBattleBottomBar_result_sub_812B80C call_battle_drawBattleBottomBar_sub_812B80C(
-    u32 r2, u32 r3, u32 r4, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = (u32)(uintptr_t)r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_drawBattleBottomBar);
-    return (call_battle_drawBattleBottomBar_result_sub_812B80C){R2,
-                                                                R3,
-                                                                R4,
-                                                                G(SubMenu, R5),
-                                                                R6,
-                                                                R7,
-                                                                R8,
-                                                                R9,
-                                                                R10,
-                                                                R11,
-                                                                R12,
-                                                                ZERO_FLAG(),
-                                                                NEGATIVE_FLAG(),
-                                                                CARRY_FLAG(),
-                                                                OVERFLOW_FLAG()};
-}
+/* Selectors of off_812B858 (a byte offset; the ROM words, in order: 0x0812b8dd, 0x0812b97d, 0x0812b9f9, 0x0812bb09, 0x0812bc15, 0x0812bf6d, 0x0812c07d). */
+enum {
+    RUN_LINK_CHECK_BOTH_RECORDS_AND_RUN_SCRIPT_812B80C = 0,
+    RUN_E_RECV_QUEUE_ENTRIES_812B80C = 4,
+    RUN_LINK_VERIFY_CHECKSUM_AND_MATCH_PARTNER = 8,
+    RUN_CAMERA_CHECK_LINK_CONNECTION_TYPE_812B80C = 12,
+    RUN_LINK_DISPATCH_SUB_STATE_HANDLER = 16,
+    RUN_LINK_DISPATCH_SUB_STEP = 20,
+    RUN_SCREENS3_DISPATCH_INIT_SCENE_STATE_812B80C = 24,
+};
 
-/* register form: generated wrapper: battle_runFrameUpdate has no typed C interface yet */
-static inline void call_battle_runFrameUpdate_sub_812B80C(u32 r0, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_runFrameUpdate);
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_battleObject_setupCustomChipCursorState_803C59C_result_sub_812B80C;
-/* register form: generated wrapper: battleObject_setupCustomChipCursorState_803C59C has no typed C interface yet */
-static inline call_battleObject_setupCustomChipCursorState_803C59C_result_sub_812B80C
-call_battleObject_setupCustomChipCursorState_803C59C_sub_812B80C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_setupCustomChipCursorState_803C59C);
-    return (call_battleObject_setupCustomChipCursorState_803C59C_result_sub_812B80C){
-        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Battle object sub-state frame (link_runCommMenuFrame_812B80C). */
-
-#define STATE_ID_CURSOR      0x14
-#define SUBSTATE_PARKED      4
-#define JUMP_OFFSET_DRAW_BAR 8
-#define FRAME_UPDATE_MODE    0x12
-#define CURSOR_CHIP_ID       0xDA
-#define CURSOR_STYLE         2
-
-/* Parked cursor: state 0x14 with substate 4. Bottom bar and frame update are skipped here. */
-static bool is_parked_cursor(SubMenu *obj) {
-    return obj->JumpOffset02 == STATE_ID_CURSOR && obj->JumpOffset03 == SUBSTATE_PARKED;
-}
-
-/* Registers the handler leaves behind that the frame update takes. */
-typedef struct {
-    u32 r4;
-    SubMenu *r5;
-    u32 r6;
-} SubstateHandlerResult_sub_812B80C;
-
-/* Calls the state's handler through the table. Returns the handler's r4-r6. */
-/* register form: indirect call through a table entry (mov lr, pc; bx r0) */
-static SubstateHandlerResult_sub_812B80C call_substate_handler_sub_812B80C(u32 handler, u32 state, bool set_flags,
-                                                                           u32 compared, u32 against) {
-    R0 = handler;
-    R1 = state;
-    if (set_flags) {
-        SET_FLAGS_CMP(compared, against);
+/* Run one frame of the link battle menu: the bottom bar while the link state is 8, the handler of the current step (a byte offset into
+ * the handler table), the frame update, and the cursor while the link state is not 0. */
+static void battle_object_frame(SubMenu *menu, u32 sound_param, u32 arg3, u32 arg4, u32 arg6, u32 arg7, u32 arg8,
+                                u32 arg9, u32 arg11, u32 arg12) {
+    u32 queueWord = 0; /* what the frame update leaves here is not read after the call */
+    if (read_jump_offset00().offset_byte == LINK_STATE_MENU &&
+        !is_partner_check_screen_link_runCommMenuFrame_812B80C(menu)) {
+        draw_battle_bottom_bar();
     }
-    GUEST_CALL_ADDR(handler);
-    return (SubstateHandlerResult_sub_812B80C){R4, G(SubMenu, R5), R6};
+    switch (menu->JumpOffset02) {
+    case RUN_LINK_CHECK_BOTH_RECORDS_AND_RUN_SCRIPT_812B80C:
+        update_link_end_step(menu);
+        break;
+    case RUN_E_RECV_QUEUE_ENTRIES_812B80C:
+        recv_queue_entries(arg3, arg4, menu, arg6, arg7, arg8, arg9, arg11, arg12);
+        break;
+    case RUN_LINK_VERIFY_CHECKSUM_AND_MATCH_PARTNER:
+        link_matchPartner(menu, false, arg6);
+        break;
+    case RUN_CAMERA_CHECK_LINK_CONNECTION_TYPE_812B80C:
+        check_link_connection_type(menu, (LinkCheckResult){arg4, arg6, arg7});
+        break;
+    case RUN_LINK_DISPATCH_SUB_STATE_HANDLER:
+        dispatch_substate_handler(menu, sound_param, arg9, arg11, arg3);
+        break;
+    case RUN_LINK_DISPATCH_SUB_STEP:
+        run_event_handler(menu, (Rec_init_battle_scene_sub_8129248_state_r5 *)menu);
+        break;
+    case RUN_SCREENS3_DISPATCH_INIT_SCENE_STATE_812B80C:
+        dispatch_scene_init_state(menu);
+        break;
+    default: /* past the handler table */
+        break;
+    }
+    if (!is_partner_check_screen_link_runCommMenuFrame_812B80C(menu)) {
+        run_battle_frame_battle_runFrameUpdate((u8 *)menu, FRAME_ANIM_TABLE, &queueWord);
+    }
+    if (read_jump_offset00().offset_byte != 0) {
+        draw_custom_chip_cursor(CURSOR_CHIP, CURSOR_MODE, 0, 0);
+    }
 }
 
-static u32 battle_object_frame(u32 r2, u32 r3, u32 r4, SubMenu *obj, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7,
-                               u32 r8, u32 r9, u32 r11, u32 r12) {
-    /* Draw the bottom bar on jump offset 8, unless the cursor is parked. */
-    u32 jump_offset = call_eStruct200BC30_getJumpOffset00_sub_812B80C().r0;
-    bool set_flags = true;
-    u32 compared = jump_offset;
-    u32 against = JUMP_OFFSET_DRAW_BAR;
-    if (jump_offset == JUMP_OFFSET_DRAW_BAR) {
-        if (!is_parked_cursor(obj)) {
-            call_battle_drawBattleBottomBar_result_sub_812B80C bar =
-                call_battle_drawBattleBottomBar_sub_812B80C(r2, r3, r4, r6, r7, r8, r9, r11, r12);
-            obj = bar.r5;
-            set_flags = false;
-        } else {
-            /* The last compare was the matching substate. */
-            compared = SUBSTATE_PARKED;
-            against = SUBSTATE_PARKED;
-        }
-    }
-
-    /* Run the handler for the current state. */
-    u32 state = obj->JumpOffset02;
-    SubstateHandlerResult_sub_812B80C after = call_substate_handler_sub_812B80C(
-        off_812B858[state / sizeof(*off_812B858)], state, set_flags, compared, against);
-    obj = after.r5;
-
-    /* Run the frame update unless the cursor is parked. */
-    if (!is_parked_cursor(obj)) {
-        call_battle_runFrameUpdate_sub_812B80C(FRAME_UPDATE_MODE, after.r4, (uintptr_t)obj, after.r6);
-    }
-
-    /* If the jump offset is nonzero, set up the custom cursor chip. */
-    if (call_eStruct200BC30_getJumpOffset00_sub_812B80C().r0 == 0) {
-        return 0;
-    }
-    return call_battleObject_setupCustomChipCursorState_803C59C_sub_812B80C(CURSOR_CHIP_ID, CURSOR_STYLE).r0;
-}
-
-/* Thin adapter. The flags come from comparing the result with 0. This is exact on the return-0 path (Z
- * set, N and V clear, C set). */
+/* link_runCommMenuFrame_812B80C(r5 = menu) */
 Next link_runCommMenuFrame_812B80C(void) {
-    u32 result =
-        battle_object_frame(R2, R3, R4, G(SubMenu, R5), R6, G(Rec_read_u16_le_at_offset_0B_base, R7), R8, R9, R11, R12);
+    u32 saved_r5 = R5;
+    battle_object_frame(G(SubMenu, R5), R2, R3, R4, R6, R7, R8, R9, R11, R12);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_runCustomScreenFrame ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1;
-} call_eStruct200BC30_getJumpOffset00_result_battle_runCustomScreenFrame;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_battle_runCustomScreenFrame
-call_eStruct200BC30_getJumpOffset00_battle_runCustomScreenFrame(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_battle_runCustomScreenFrame){R0, R1};
+LinkMatchResult link_matchPartner(SubMenu *state, bool checkMarker, u32 link_address);
+void update_link_end_step(SubMenu *state);
+RecvQueueResult recv_queue_entries(u32 arg3, u32 arg4, SubMenu *state, u32 arg6, u32 arg7, u32 arg8, u32 arg9,
+                                   u32 arg11, u32 arg12);
+LinkCheckResult check_link_connection_type(SubMenu *menu, LinkCheckResult out);
+void dispatch_sub_state(SubMenu *menu, u32 *menuAddr, u32 *frameWordA, u32 *frameWordB, u32 *frameWordC,
+                        u32 *chatboxContext, u32 *requestContext, u32 fadeParams, u32 fadeSlot, bool carry,
+                        bool overflow);
+void run_selected_chat_handler(SubMenu *submenu, u32 arg12);
+void dispatch_scene_init_state(SubMenu *scene);
+JumpOffsetResult read_jump_offset00(void);
+void run_battle_frame_battle_runFrameUpdate(u8 *obj, u32 anim_table_index, u32 *queue_word);
+CustomCursorDraw draw_custom_chip_cursor(u32 x, u32 y, u32 transfer_size, u32 queue_word);
+void draw_battle_bottom_bar(void);
+
+/* The step that compares the two players' records draws its own screen at its last substep. */
+static bool is_partner_check_screen_battle_runCustomScreenFrame(const SubMenu *menu) {
+    return menu->JumpOffset02 == PARTNER_CHECK_STEP && menu->JumpOffset03 == PARTNER_CHECK_LAST_SUBSTEP;
 }
 
-typedef struct {
-    u32 r2, r3, r4;
-    SubMenu *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_battle_drawBattleBottomBar_result;
-/* register form: generated wrapper: battle_drawBattleBottomBar has no typed C interface yet */
-static inline call_battle_drawBattleBottomBar_result call_battle_drawBattleBottomBar(
-    u32 r2, u32 r3, u32 r4, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = (u32)(uintptr_t)r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_drawBattleBottomBar);
-    return (call_battle_drawBattleBottomBar_result){R2,
-                                                    R3,
-                                                    R4,
-                                                    G(SubMenu, R5),
-                                                    R6,
-                                                    R7,
-                                                    R8,
-                                                    R9,
-                                                    R10,
-                                                    R11,
-                                                    R12,
-                                                    ZERO_FLAG(),
-                                                    NEGATIVE_FLAG(),
-                                                    CARRY_FLAG(),
-                                                    OVERFLOW_FLAG()};
-}
+/* Selectors of off_812B8C0 (a byte offset; the ROM words, in order: 0x0812b8dd, 0x0812b97d, 0x0812ba1d, 0x0812bb09, 0x0812bdc1, 0x0812bff5, 0x0812c07d). */
+enum {
+    RUN_LINK_CHECK_BOTH_RECORDS_AND_RUN_SCRIPT = 0,
+    RUN_E_RECV_QUEUE_ENTRIES = 4,
+    RUN_MATCH_PARTNER_AND_CHECK_MARKER = 8,
+    RUN_CAMERA_CHECK_LINK_CONNECTION_TYPE = 12,
+    RUN_BATTLE_DISPATCH_SUB_STATE_HANDLER = 16,
+    RUN_BATTLE_CUSTOM_SCREEN_DISPATCH_SUB_STEP = 20,
+    RUN_SCREENS3_DISPATCH_INIT_SCENE_STATE = 24,
+};
 
-/* register form: generated wrapper: battle_runFrameUpdate has no typed C interface yet */
-static inline void call_battle_runFrameUpdate_battle_runCustomScreenFrame(u32 r0, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_runFrameUpdate);
-}
-
-/* register form: generated wrapper: battleObject_setupCustomChipCursorState_803C59C has no typed C interface yet */
-static inline void call_battleObject_setupCustomChipCursorState_803C59C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_setupCustomChipCursorState_803C59C);
-}
-
-/* battle_runCustomScreenFrame: 0812B874-0812B8BA (bn6f asm33.s:18194)
- *
- * Per-frame update for the custom screen:
- *  1. Draw the battle bottom bar when the jump offset is 8, unless the screen is special.
- *  2. Run the state handler selected by the byte at [r5+2] from the table at off_812B8C0.
- *  3. Run the frame update (r0 = 0x12) unless the screen is still special.
- *  4. While the jump offset is nonzero, set up the custom chip cursor state.
- * The final compare sees the jump offset read in step 4.
- *
- * Open issues (not resolved by this code):
- *  - If the cursor setup runs, the flags the original leaves are the callee's. The adapter's
- *    SET_FLAGS_CMP matches only the path where the cursor setup does not run.
- */
-
-/* Registers the state handler leaves for the rest of the frame. */
-typedef struct {
-    u32 r4;
-    SubMenu *r5;
-    u32 r6;
-} StateHandlerRegs;
-
-/* Special screen: [screen+2] == 0x14 and [screen+3] == 4. */
-static bool is_special_screen(SubMenu *screen_state) {
-    return screen_state->JumpOffset02 == 0x14 && screen_state->JumpOffset03 == 4;
-}
-
-/* Register form: the handler is reached through a code address (mov lr, pc; bx r0).
- * r0 holds the handler address and r1 the byte offset, as in the original.
- * The flags are left as the bottom bar drawing set them. */
-static void run_state_handler(u32 handler, u32 offset) {
-    R0 = handler;
-    R1 = offset;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* register form: the handler leaves r4, r5 and r6 in registers for the rest of the frame. */
-static StateHandlerRegs run_state_handler_keep_regs(u32 handler, u32 offset) {
-    run_state_handler(handler, offset);
-    return (StateHandlerRegs){R4, G(SubMenu, R5), R6};
-}
-
-/* Register form: same call when the bottom bar was not drawn. The handler reads the flags
- * of the compare that skipped the drawing. */
-static StateHandlerRegs run_state_handler_after_compare(u32 handler, u32 offset, u32 lhs, u32 rhs) {
-    R0 = handler;
-    R1 = offset;
-    SET_FLAGS_CMP(lhs, rhs);
-    GUEST_CALL_ADDR(handler);
-    return (StateHandlerRegs){R4, G(SubMenu, R5), R6};
-}
-
-static u32 run_custom_screen_frame(u32 r2, u32 r3, u32 r4, SubMenu *r5, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7,
-                                   u32 r8, u32 r9, u32 r11, u32 r12) {
-    /* Draw the bottom bar at jump offset 8, unless the screen is special. */
-    u32 bar_offset = call_eStruct200BC30_getJumpOffset00_battle_runCustomScreenFrame().r0;
-    bool draw_bar = bar_offset == 8 && !is_special_screen(r5);
-    if (draw_bar) {
-        call_battle_drawBattleBottomBar_result bar =
-            call_battle_drawBattleBottomBar(r2, r3, r4, r6, r7, r8, r9, r11, r12);
-        r5 = bar.r5;
+/* Run one frame of the record check before a linked battle: the bottom bar while the link state is 8, the handler of the current step (a byte offset into
+ * the handler table), the frame update, and the cursor while the link state is not 0. */
+static void run_custom_screen_frame(SubMenu *menu, u32 fadeParams, u32 arg3, u32 arg4, u32 arg6, u32 arg7, u32 arg8,
+                                    u32 arg9, u32 arg11, u32 arg12) {
+    /* what the handlers leave in these is not read after the call */
+    u32 menuAddr = 0;
+    u32 frameWordA = arg4;
+    u32 frameWordB = arg6;
+    u32 frameWordC = arg7;
+    u32 chatboxContext = arg9;
+    u32 requestContext = arg11;
+    u32 queueWord = 0; /* what the frame update leaves here is not read after the call */
+    if (read_jump_offset00().offset_byte == LINK_STATE_MENU &&
+        !is_partner_check_screen_battle_runCustomScreenFrame(menu)) {
+        draw_battle_bottom_bar();
     }
-
-    /* Run the handler for the current screen state. */
-    u32 handler_offset = r5->JumpOffset02;
-    u32 handler = off_812B8C0[handler_offset / sizeof(*off_812B8C0)];
-    StateHandlerRegs regs;
-    if (draw_bar) {
-        regs = run_state_handler_keep_regs(handler, handler_offset);
-    } else {
-        /* On the special screen at offset 8, the equal compare with 4 gives the same flags. */
-        regs = run_state_handler_after_compare(handler, handler_offset, bar_offset, 8);
+    switch (menu->JumpOffset02) {
+    case RUN_LINK_CHECK_BOTH_RECORDS_AND_RUN_SCRIPT:
+        update_link_end_step(menu);
+        break;
+    case RUN_E_RECV_QUEUE_ENTRIES:
+        recv_queue_entries(arg3, arg4, menu, arg6, arg7, arg8, arg9, arg11, arg12);
+        break;
+    case RUN_MATCH_PARTNER_AND_CHECK_MARKER:
+        link_matchPartner(menu, true, arg6);
+        break;
+    case RUN_CAMERA_CHECK_LINK_CONNECTION_TYPE:
+        check_link_connection_type(menu, (LinkCheckResult){arg4, arg6, arg7});
+        break;
+    case RUN_BATTLE_DISPATCH_SUB_STATE_HANDLER:
+        dispatch_sub_state(menu, &menuAddr, &frameWordA, &frameWordB, &frameWordC, &chatboxContext, &requestContext,
+                           fadeParams, arg3, false, false);
+        break;
+    case RUN_BATTLE_CUSTOM_SCREEN_DISPATCH_SUB_STEP:
+        run_selected_chat_handler(menu, arg12);
+        break;
+    case RUN_SCREENS3_DISPATCH_INIT_SCENE_STATE:
+        dispatch_scene_init_state(menu);
+        break;
+    default: /* past the handler table */
+        break;
     }
-
-    /* Frame update runs on every screen except the special one (re-read after the handler). */
-    if (!is_special_screen(regs.r5)) {
-        call_battle_runFrameUpdate_battle_runCustomScreenFrame(0x12, regs.r4, (uintptr_t)regs.r5, regs.r6);
+    if (!is_partner_check_screen_battle_runCustomScreenFrame(menu)) {
+        run_battle_frame_battle_runFrameUpdate((u8 *)menu, FRAME_ANIM_TABLE, &queueWord);
     }
-
-    /* Cursor setup while the jump offset is nonzero. */
-    u32 jump_offset = call_eStruct200BC30_getJumpOffset00_battle_runCustomScreenFrame().r0;
-    if (jump_offset != 0) {
-        call_battleObject_setupCustomChipCursorState_803C59C(0xDA, 2);
+    if (read_jump_offset00().offset_byte != 0) {
+        draw_custom_chip_cursor(CURSOR_CHIP, CURSOR_MODE, 0, 0);
     }
-    return jump_offset;
 }
 
+/* battle_runCustomScreenFrame(r5 = menu) */
 Next battle_runCustomScreenFrame(void) {
-    u32 jump_offset = run_custom_screen_frame(R2, R3, R4, G(SubMenu, R5), R6, G(Rec_read_u16_le_at_offset_0B_base, R7),
-                                              R8, R9, R11, R12);
-    SET_FLAGS_CMP(jump_offset, 0);
+    u32 saved_r5 = R5;
+    run_custom_screen_frame(G(SubMenu, R5), R2, R3, R4, R6, R7, R8, R9, R11, R12);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -14832,7 +14425,7 @@ enum {
 };
 
 /* Wait for both link records to match before advancing the dialogue. */
-static void update_link_end_step(SubMenu *state) {
+void update_link_end_step(SubMenu *state) {
     state->TextParam = LINK_WAIT_TEXT_PARAM;
     u32 status = link_dispatch_mode_handler().status;
 
@@ -14997,14 +14590,8 @@ static inline call_link_setStateFields_result call_link_setStateFields(SubMenu *
     return (call_link_setStateFields_result){result, result == 0, (s32)result < 0};
 }
 
-typedef struct {
-    u32 r0, r1, r2, r3;
-    u32 saved4, saved5, saved6, saved7;
-    u32 compareLeft, compareRight, testResult;
-} RecvQueueResult;
-
-static RecvQueueResult recv_queue_entries(u32 arg3, u32 arg4, SubMenu *state, u32 arg6, u32 arg7, u32 arg8, u32 arg9,
-                                          u32 arg11, u32 arg12) {
+RecvQueueResult recv_queue_entries(u32 arg3, u32 arg4, SubMenu *state, u32 arg6, u32 arg7, u32 arg8, u32 arg9,
+                                   u32 arg11, u32 arg12) {
     enum { ENTRY_SIZE_e_recvQueueEntries = 8, PLAYER_STRIDE = 0x10, ENTRY_TAG = 0x8888, RECEIVE_COMPLETE = 8 };
 
     call_link_dispatchModeHandler_803EAE4_result_e_recvQueueEntries mode =
@@ -15147,15 +14734,6 @@ enum {
 
 #define NO_RECORD_PAIR 0xFFFFFFFFu
 
-typedef struct {
-    u32 records;      /* address of the packet or of the collected record pair */
-    u32 link_address; /* address of our link state, once it was looked up */
-    u32 status;
-    u32 compared; /* the two values of the deciding comparison */
-    u32 limit;
-    u32 flag_value; /* the last value that was tested or set */
-} LinkMatchResult;
-
 static LinkMatchResult link_matchResult(LinkMatchResult match, u32 status, u32 compared, u32 limit, u32 flag_value) {
     match.status = status;
     match.compared = compared;
@@ -15165,7 +14743,7 @@ static LinkMatchResult link_matchResult(LinkMatchResult match, u32 status, u32 c
 }
 
 /* Checksum the received packet, then match the partner's records against our link state to pick the next state. */
-static LinkMatchResult link_matchPartner(SubMenu *state, bool checkMarker, u32 link_address) {
+LinkMatchResult link_matchPartner(SubMenu *state, bool checkMarker, u32 link_address) {
     LinkMatchResult match = {A_unk_2033C00, link_address, 0, 0, 0, 0};
     const u8 *packet = (const u8 *)unk_2033C00;
     s32 length = state->CodeLimit - (checkMarker ? MARKED_TRAILER_BYTES : TRAILER_BYTES);
@@ -15310,13 +14888,6 @@ enum {
 #define CONNECTION_TYPE_C 0x20
 #define NO_LINK_RECORDS   0xFFFFFFFF
 
-/* The values this function hands on to its caller besides memory. */
-typedef struct {
-    u32 status_or_records;   /* the link frame status, later the address of the records */
-    u32 link_address;        /* address of our link state */
-    u32 last_record_address; /* address of the second record */
-} LinkCheckResult;
-
 /* Do both sides report a pair of connection types that fits our own type? */
 static bool connection_types_match(const LinkSyncRecord *records, u32 own_type) {
     bool is_first_side = check_mode_or_link_state().is_set;
@@ -15341,7 +14912,7 @@ static bool connection_types_match(const LinkSyncRecord *records, u32 own_type) 
 
 /* Run the link mode handler, then verify the two link records against our link state
  * and the connection types they report. */
-static LinkCheckResult check_link_connection_type(SubMenu *menu, LinkCheckResult out) {
+LinkCheckResult check_link_connection_type(SubMenu *menu, LinkCheckResult out) {
     u32 status = link_dispatch_mode_handler().status;
 
     if (status == LINK_FRAME_FAILED) {
@@ -15412,7 +14983,6 @@ Next camera_checkLinkConnectionType(void) {
 }
 
 /* ── link_dispatchSubStateHandler_812BC14 ── */
-
 /* the handlers of off_812BC28 (typed functions, called directly) */
 void run_comm_step_sub_state(u8 *comm);
 void merge_new_flags(SubMenu *menu);
@@ -15431,8 +15001,7 @@ enum {
 /* Run the sub-state handler selected by the byte at +0xC of the link state object.
  * The byte is a raw byte offset into the table at A_off_812BC28 (entries are 4 bytes apart,
  * so the byte value itself is the offset). */
-static void dispatch_substate_handler(SubMenu *link_state, u32 sound_param, u32 stop_arg_a, u32 stop_arg_b,
-                                      u32 held_r3) {
+void dispatch_substate_handler(SubMenu *link_state, u32 sound_param, u32 stop_arg_a, u32 stop_arg_b, u32 held_r3) {
     u32 sub_state = link_state->SubStateOffset;
     switch (sub_state) {
     case RUN_SUB_812AC14:
@@ -15755,9 +15324,9 @@ enum {
  * The comm step and counter check leave the menu address and the three frame
  * words as they found them; the cancel button handler leaves the chatbox and
  * request contexts as it found them. */
-static void dispatch_sub_state(SubMenu *menu, u32 *menuAddr, u32 *frameWordA, u32 *frameWordB, u32 *frameWordC,
-                               u32 *chatboxContext, u32 *requestContext, u32 fadeParams, u32 fadeSlot, bool carry,
-                               bool overflow) {
+void dispatch_sub_state(SubMenu *menu, u32 *menuAddr, u32 *frameWordA, u32 *frameWordB, u32 *frameWordC,
+                        u32 *chatboxContext, u32 *requestContext, u32 fadeParams, u32 fadeSlot, bool carry,
+                        bool overflow) {
     u32 subStateOffset = menu->SubStateOffset;
     u32 savedMenuAddr = *menuAddr;
     u32 savedWordA = *frameWordA;
@@ -16051,7 +15620,7 @@ void chatbox_cleanup_step(void);
 u32 init_scene_when_menu_done(Rec_init_battle_scene_sub_8129248_state_r5 *scene);
 
 /* Dispatches the current sub-step. `scene` is the address of `state`. */
-static void run_event_handler(const SubMenu *state, Rec_init_battle_scene_sub_8129248_state_r5 *scene) {
+void run_event_handler(const SubMenu *state, Rec_init_battle_scene_sub_8129248_state_r5 *scene) {
     switch (state->JumpOffset03) {
     case STEP_CHATBOX_CLEANUP:
         chatbox_cleanup_step();
@@ -16227,7 +15796,7 @@ void init_custom_screen_scene(SubMenu *scene, u32 arg12);
 enum { STEP_WAIT_FADE_THEN_CLOSE_CHAT = 0, STEP_INIT_CUSTOM_SCREEN_SCENE = 4 };
 
 /* The numbered arguments are entry values that only the scene setup takes. */
-static void run_selected_chat_handler(SubMenu *submenu, u32 arg12) {
+void run_selected_chat_handler(SubMenu *submenu, u32 arg12) {
     switch (submenu->JumpOffset03) {
     case STEP_WAIT_FADE_THEN_CLOSE_CHAT:
         wait_fade_then_close_chat((Rec_wait_fade_then_close_chat_state *)submenu);
@@ -16397,7 +15966,7 @@ void init_screens3_scene(SubMenu *scene);
 enum { INIT_STATE_SCENE = 0 };
 
 /* Run the setup step selected by the submenu's initialization state. */
-static void dispatch_scene_init_state(SubMenu *scene) {
+void dispatch_scene_init_state(SubMenu *scene) {
     switch (scene->JumpOffset03) {
     case INIT_STATE_SCENE:
         init_screens3_scene(scene);

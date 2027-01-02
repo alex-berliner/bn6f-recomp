@@ -4470,76 +4470,46 @@ Next chatbox_804171C(void) {
 }
 
 /* ── chatbox_cmdRunScriptByGameProgress_8041748 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *flag_left);
+
+/* "Run a script if the game's progress is in a range, else another one." */
 typedef struct {
-    u32 r2, r3, r4;
-    bool c, v;
-} call_chatbox_config_80408D0_result_chatbox_cmdRunScriptByGameProgress_8041748;
-/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
-static inline call_chatbox_config_80408D0_result_chatbox_cmdRunScriptByGameProgress_8041748
-call_chatbox_config_80408D0_chatbox_cmdRunScriptByGameProgress_8041748(u32 r1, u32 r5) {
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(chatbox_config_80408D0);
-    return (call_chatbox_config_80408D0_result_chatbox_cmdRunScriptByGameProgress_8041748){R2, R3, R4, CARRY_FLAG(),
-                                                                                           OVERFLOW_FLAG()};
+    u8 opcode[2];
+    u8 first_progress;
+    u8 last_progress;
+    u8 script_in_range;
+    u8 script_outside;
+    u8 next[];
+} ProgressScriptCommand;
+
+typedef struct {
+    u32 last_progress;
+    u32 game_progress;
+    const u8 *script; /* where the chatbox goes on reading */
+} ProgressScriptResult;
+
+enum { NO_PROGRESS_SCRIPT = 0xFF, CHATBOX_COMMAND_DONE = 1 };
+
+/* Start the command's script for the current progress; with none, go on after the command. */
+static ProgressScriptResult chatbox_run_script_by_progress(const ProgressScriptCommand *command, Chatbox *chatbox) {
+    u32 progress = eToolkit.GameStatePtr->GameProgress;
+    bool in_range = progress >= command->first_progress && progress <= command->last_progress;
+    u32 script = in_range ? command->script_in_range : command->script_outside;
+    ProgressScriptResult result = {command->last_progress, progress, command->next};
+    if (script != NO_PROGRESS_SCRIPT) {
+        u32 unused_flag;
+        result.script = (const u8 *)chatbox_config(chatbox, script, &unused_flag);
+    }
+    return result;
 }
 
-/* Run the chatbox script chosen by the entry's game-progress window.
- * Entry bytes 2 and 3 bound the progress range. In range the script ID is
- * byte 4, otherwise byte 5. 0xFF means "no script": skip the 6-byte entry.
- * When a script runs, r2/r3/r4 are whatever the script routine leaves. */
-typedef struct {
-    u32 r0, r2, r3, r4;
-} ChatboxCmdResult;
-
-static ChatboxCmdResult chatbox_run_script_by_progress(u32 entry_ptr, u32 r5_in) {
-    ChatboxCmdResult out;
-    u32 range_lo = LD8(entry_ptr + 2);
-    u32 range_hi = LD8(entry_ptr + 3);
-    GameState *game_state = G(GameState, LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr));
-    u32 game_progress = LD8((u32)(uintptr_t)game_state + oGameState_GameProgress);
-    u32 slot = 5;
-    u32 script_id;
-    call_chatbox_config_80408D0_result_chatbox_cmdRunScriptByGameProgress_8041748 run;
-
-    if ((s32)game_progress >= (s32)range_lo && (s32)game_progress <= (s32)range_hi) {
-        slot = 4;
-    }
-
-    script_id = LD8(entry_ptr + slot);
-
-    if (script_id == 0xFF) {
-        /* No script: skip this 6-byte entry */
-        out.r0 = 1;
-        out.r2 = range_hi;
-        out.r3 = game_progress;
-        out.r4 = entry_ptr + 6;
-        return out;
-    }
-
-    /* register form: the script routine reads r0, r2 and r3 as inputs, but the
-     * generated wrapper only passes r1 and r5, so the guest values must be in place
-     * before the call */
-    R0 = slot;
-    R2 = range_hi;
-    R3 = game_progress;
-    run = call_chatbox_config_80408D0_chatbox_cmdRunScriptByGameProgress_8041748(script_id, r5_in);
-
-    out.r0 = 1;
-    out.r2 = run.r2;
-    out.r3 = run.r3;
-    out.r4 = run.r4;
-    return out;
-}
-
-/* chatbox_cmdRunScriptByGameProgress_8041748(r4 = entry, r5, r10 = toolkit) -> r0 r2 r3 r4 */
+/* chatbox_cmdRunScriptByGameProgress_8041748(r4 = command, r5 = chatbox) -> r0 r2 r3 r4 */
 Next chatbox_cmdRunScriptByGameProgress_8041748(void) {
-    ChatboxCmdResult res = chatbox_run_script_by_progress(R4, R5);
-    R0 = res.r0;
-    R2 = res.r2;
-    R3 = res.r3;
-    R4 = res.r4;
+    ProgressScriptResult result = chatbox_run_script_by_progress(G(const ProgressScriptCommand, R4), G(Chatbox, R5));
+    R0 = CHATBOX_COMMAND_DONE;
+    R2 = result.last_progress;
+    R3 = result.game_progress;
+    R4 = (u32)(uintptr_t)result.script;
     RETURN_TO_CALLER();
 }
 

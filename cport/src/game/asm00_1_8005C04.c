@@ -391,75 +391,31 @@ Next scene_resetAllStateForNewScene_8005D88(void) {
 }
 
 /* ── battle_initFullSetup_8005DBE ── */
-/* register form: calls FreeAllObjectsOfSpecifiedTypes outside this file, which has no typed C interface yet */
-static void free_objects_of_type(u32 type_mask) {
-    R0 = type_mask;
-    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-}
+u32 free_object_types(u32 type_mask);
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
+void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
+void init_battle_fade_gfx_state(void);
+void zero_fill_struct200a6a0(void);
+void init_effect_state(void);
+InitStruct2001010Flags init_work_area(bool carry, bool overflow);
+void trigger_s200f348_state(void);
+NaviReloadLeftovers reload_navi_stats(u32 bug_value);
 
-/* register form: calls resetAllGraphicsState_8005F40 outside this file, which has no typed C interface yet */
-static void reset_all_graphics_state(void) {
-    GUEST_CALL(resetAllGraphicsState_8005F40);
-}
+enum { BATTLE_FREED_OBJECT_TYPES = 0x25 };
 
-/* register form: calls runSetupStepAndClearWorkArea_8005F6C outside this file, which has no typed C interface yet */
-static void run_setup_step_and_clear_work_area(void) {
-    GUEST_CALL(runSetupStepAndClearWorkArea_8005F6C);
-}
-
-/* register form: calls sprite_initBattleFadeGfxState_80027C4 outside this file, which has no typed C interface yet */
-static void call_sub_80027C4_sub_8005DBE(void) {
-    GUEST_CALL(sprite_initBattleFadeGfxState_80027C4);
-}
-
-/* register form: calls zeroFill_80024A2 outside this file, which has no typed C interface yet */
-static void zero_fill_80024A2(void) {
-    GUEST_CALL(zeroFill_80024A2);
-}
-
-/* register form: calls scenario_initEffectState_8003962 outside this file, which has no typed C interface yet */
-static void scenario_init_effect_state(void) {
-    GUEST_CALL(scenario_initEffectState_8003962);
-}
-
-/* register form: calls zeroFill_8003AB2 outside this file, which has no typed C interface yet */
-static void zero_fill_8003AB2(void) {
-    GUEST_CALL(zeroFill_8003AB2);
-}
-
-/* register form: calls battle_resetS200F348StateAndDispatch_803FB28 outside this file, which has no typed C interface yet */
-static void call_sub_803FB28(void) {
-    GUEST_CALL(battle_resetS200F348StateAndDispatch_803FB28);
-}
-
-/* register form: calls reloadCurNaviStatBoosts_813c3ac outside this file, which has no typed C interface yet */
-static void reload_cur_navi_stat_boosts(void) {
-    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-}
-
-/* Full battle-entry setup sequence: clear the secondary game-state pointer,
- * free all objects of type 0x25, then run each subsystem's init step in order. */
+/* Set up everything for a battle: forget the overworld state, free the objects of the overworld, then run the first step
+ * of each part in order. */
 void battle_setup_sequence_battle_initFullSetup_8005DBE(void) {
-    GameState *game_state = G(GameState, LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr));
-
-    /* Clear the auxiliary state pointer so later code knows it is not yet built. */
-    ST32((u32)(uintptr_t)game_state + oGameState_Ptr_20, 0);
-
-    /* register form: save/restore R5 across the helper call; the original's
-     * push {r4-r7,lr}/pop preserves R5 even though FreeAllObjectsOfSpecifiedTypes
-     * may leave it at a different value. */
-    u32 saved_r5 = R5;
-    free_objects_of_type(0x25);
-    R5 = saved_r5;
-
-    reset_all_graphics_state();
-    run_setup_step_and_clear_work_area();
-    call_sub_80027C4_sub_8005DBE();
-    zero_fill_80024A2();
-    scenario_init_effect_state();
-    zero_fill_8003AB2();
-    call_sub_803FB28();
-    reload_cur_navi_stat_boosts();
+    eToolkit.GameStatePtr->Ptr_20 = 0;
+    free_object_types(BATTLE_FREED_OBJECT_TYPES);
+    reset_all_graphics_state_resetAllGraphicsState_8005F40();
+    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
+    init_battle_fade_gfx_state();
+    zero_fill_struct200a6a0();
+    init_effect_state();
+    init_work_area(false, false);
+    trigger_s200f348_state();
+    reload_navi_stats(0);
 }
 
 /* battle_initFullSetup_8005DBE(r10 = toolkit) -> preserves r4-r12 */
@@ -7124,24 +7080,36 @@ Next battle_update_8007A44(void) {
 }
 
 /* ── battle_dispatchStateHandler_8007B80 ── */
-/* Dispatch the current battle-state phase handler via the two-entry jump
- * table at off_8007B94.  The byte at BattleState::index_01 (offset 1)
- * selects:  0 → battle_runFrame_8007B9C,  4 → battle_state_tick_8007CA0.
- * r0 must hold the raw phase index when the handler enters (the handler
- * reads it), matching the original ldrb r0 / bx r1 sequence. */
+void battle_run_frame(BattleState *battle_state, u32 logic_r2, u32 logic_r3, u32 logic_r8, u32 logic_r9, u32 logic_r12,
+                      S200BC50 *wait_arg);
+void battle_state_tick(BattleState *battle_state, u32 r9, u32 r11, u32 r12);
 
-/* register form: the jump-table handler expects r0 = phase index byte;
- * no typed wrapper covers a bx-to-computed-address call, and r5 (self)
- * is already placed by the caller. */
-static void battle_state_dispatch(BattleState *self) {
-    R0 = LD8((u32)(uintptr_t)self + oBattleState_PhaseIndex);
-    u32 handler = LD32(A_off_8007B94 + R0);
-    GUEST_CALL_ADDR(handler);
+/* Selectors of off_8007B94 (a byte offset; the ROM words, in order: 0x08007b9d, 0x08007ca1). */
+enum {
+    RUN_BATTLE_RUN_FRAME = 0,
+    RUN_BATTLE_STATE_TICK = 4,
+};
+
+/* Run the handler of the current battle phase. The selector is a byte offset into the handler table. */
+static void battle_state_dispatch(BattleState *battleState, S200BC50 *link, u32 logic_r2, u32 logic_r3, u32 logic_r8,
+                                  u32 logic_r9, u32 logic_r11, u32 logic_r12) {
+    switch (battleState->PhaseIndex) {
+    case RUN_BATTLE_RUN_FRAME:
+        battle_run_frame(battleState, logic_r2, logic_r3, logic_r8, logic_r9, logic_r12, link);
+        break;
+    case RUN_BATTLE_STATE_TICK:
+        battle_state_tick(battleState, logic_r9, logic_r11, logic_r12);
+        break;
+    default: /* past the handler table */
+        break;
+    }
 }
 
-/* battle_dispatchStateHandler_8007B80(r5 = *BattleState) -> (r5 r6 r7 r8 r9 r10 r11 r12 after handler) */
+/* battle_dispatchStateHandler_8007B80(r5 = the object) */
 Next battle_dispatchStateHandler_8007B80(void) {
-    battle_state_dispatch(G(BattleState, R5));
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    battle_state_dispatch(G(BattleState, R5), G(S200BC50, R7), R2, R3, R8, R9, R11, R12);
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7201,8 +7169,8 @@ enum {
     RUN_E_STRUCT200BC30_DISPATCH_JUMP_OFFSET00_8007BF0 = 4,
 };
 
-static void battle_run_frame(BattleState *battle_state, u32 logic_r2, u32 logic_r3, u32 logic_r8, u32 logic_r9,
-                             u32 logic_r12, S200BC50 *wait_arg) {
+void battle_run_frame(BattleState *battle_state, u32 logic_r2, u32 logic_r3, u32 logic_r8, u32 logic_r9, u32 logic_r12,
+                      S200BC50 *wait_arg) {
     call_fifo_resetWriteCounter_800A01C();
 
     /* The handler table is indexed by the state phase byte. */
@@ -7785,7 +7753,7 @@ static void clear_battle_screen(void) {
 
 /* Per-frame end-of-battle tick: handles custom-screen restarts, escape, and
  * writes the battle results (HP, emotion, form level) back to the PET navi. */
-static void battle_state_tick(BattleState *battle_state, u32 r9, u32 r11, u32 r12) {
+void battle_state_tick(BattleState *battle_state, u32 r9, u32 r11, u32 r12) {
     Toolkit *toolkit = call_musicGameState_8000784().r10;
 
     S2001c04 *s2001c04 = G(Toolkit, toolkit)->S2001c04_Ptr;

@@ -37,7 +37,7 @@ static inline void call_ACDCTown_SpawnMapObjectsForMap(u32 r5) {
 /* Load ACDC Town's map for the current map number: set the warp data, load
  * tiles, coordinate events, camera, sprites, text archives and map objects,
  * then store the map's per-map data pointer in the game state. */
-static void acdc_town_enter_map_group(GameState *gameState) {
+void acdc_town_enter_map_group(GameState *gameState) {
     u32 mapNumber = gameState->MapNumber;
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
@@ -85,15 +85,15 @@ static inline void call_LoadGFXAnims(u32 *gfxAnimList) {
 
 /* Load ACDC Town's background tile animations. The table holds one
  * 0xFFFFFFFF-terminated list of animation scripts per map (all empty here). */
-void load_acdc_town_gfx_anims(u32 table_offset) {
-    call_LoadGFXAnims(off_804CF44[table_offset / sizeof(*off_804CF44)]);
+void load_acdc_town_gfx_anims(u32 map_index) {
+    call_LoadGFXAnims(off_804CF44[map_index]);
 }
 
 /* ACDCTown_LoadGFXAnims(r1 = map index within ACDC Town) */
 Next ACDCTown_LoadGFXAnims(void) {
-    u32 table_offset = R1 * 4;
-    R1 = table_offset; /* the original leaves the scaled index in r1 unless the loader replaces it */
-    load_acdc_town_gfx_anims(table_offset);
+    u32 map_index = R1;
+    R1 = map_index << 2; /* the original leaves the scaled index in r1 unless the loader replaces it */
+    load_acdc_town_gfx_anims(map_index);
     /* loading an animation leaves the caller's r8, r9 and r12 here */
     R1 = R8;
     R2 = R9;
@@ -146,7 +146,7 @@ void spawn_central_town_map_objects(u32 state_address);
 
 /* Load everything needed to enter a Central Town map: warp data, tiles,
  * collision/event data, camera, sprites, text and map objects. */
-static void central_town_enter_map(GameState *state) {
+void central_town_enter_map(GameState *state) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 warp_map = state->MapNumber;
     warp->WarpDataPtr = CENTRAL_TOWN_WARP_DATA[warp_map];
@@ -257,7 +257,7 @@ void spawn_cyber_academy_map_objects(u32 game_state_address);
 
 /* Load everything for entering a Cyber Academy map: warp data, map tiles,
  * coordinate events, camera, sprites, map text and map objects. */
-static void cyber_academy_enter_map_group(GameState *game) {
+void cyber_academy_enter_map_group(GameState *game) {
     u32 map_number = game->MapNumber;
 
     /* Point the warp state at this map's warp table */
@@ -331,7 +331,7 @@ SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 l
  * indexes the table of per-map lists) and spawn every object on it.
  * Returns how many objects spawned.
  * last_z_or_pool_end is set from the last spawn_objects_from_list call; it stays as it is when there is none. */
-static u32 spawn_current_map_object_list(u32 object, u32 *last_z_or_pool_end) {
+u32 spawn_current_map_object_list(u32 object, u32 *last_z_or_pool_end) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     Rec_spawner_entry *spawn_list = off_8052808[map_number];
@@ -363,7 +363,7 @@ void spawn_seaside_town_map_objects(u32 game_state_address);
 
 /* Enter a map of the Seaside Town group: set up its warp table, tiles, coordinate
  * events, camera, sprites, text archives and map objects. */
-static void seaside_town_enter_map_group(GameState *game_state) {
+void seaside_town_enter_map_group(GameState *game_state) {
 
     /* per-map warp data */
     eToolkit.Warp2011bb0_Ptr->WarpDataPtr = asm06[game_state->MapNumber];
@@ -464,7 +464,7 @@ void green_town_spawn_map_objects(u32 game_state_address);
 /* Load everything needed to enter a Green Town map: warp data, map tiles,
  * coordinate events, camera, sprites, text archives and the map's objects,
  * then remember the map's per-map data pointer. */
-static void green_town_enter_map_group(GameState *game_state) {
+void green_town_enter_map_group(GameState *game_state) {
     u32 map_number = game_state->MapNumber;
 
     /* Point the warp state at this map's warp table */
@@ -588,7 +588,7 @@ static inline void call_SkyTown_SpawnMapObjectsForMap(u32 object_ctx) {
 
 /* Set up a Sky Town map on entry: warp data, map tiles, coordinate events, camera,
  * sprites, text archives, map objects and the per-map data pointer. */
-static void sky_town_enter_map_group(GameState *state) {
+void sky_town_enter_map_group(GameState *state) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = state->MapNumber;
 
@@ -694,7 +694,7 @@ void expo_site_spawn_map_objects(u32 game_state);
 /* Load everything needed to enter a map of the Expo Site group:
  * warp data, map tiles, coordinate events, camera, sprites, text archives
  * and map objects, then set the map's GameState Unk_64 pointer. */
-static void expo_site_enter_map_group(GameState *state) {
+void expo_site_enter_map_group(GameState *state) {
     /* Point the warp state at this map's warp data */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u8 warp_map_number = state->MapNumber;
@@ -798,7 +798,7 @@ void try_start_cutscene_on_map_enter_after_jack_in(void);
  * background animation, tiles, coordinate events, camera, map sprites, text,
  * map objects, and any cutscene that starts on entering after a jack-in.
  * (uintptr_t)game_state is the same game state as an address, for the loaders and the object spawner. */
-static void enter_map_group(GameState *game_state) {
+void enter_map_group(GameState *game_state) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
 
@@ -858,19 +858,19 @@ static inline void call_LoadGFXAnims_RobotControlComp_LoadGFXAnims(u32 *gfxAnimL
 /* Load the GFX animation scripts for one robot control computer:
  * look up its script table in off_8066464 (one pointer per computer)
  * and hand it to LoadGFXAnims. */
-void load_robot_control_gfx_anims(u32 tableOffset) {
-    u32 *animScripts = off_8066464[tableOffset / sizeof(*off_8066464)];
+void load_robot_control_gfx_anims(u32 map_index) {
+    u32 *animScripts = off_8066464[map_index];
     call_LoadGFXAnims_RobotControlComp_LoadGFXAnims(animScripts);
 }
 
 /* RobotControlComp_LoadGFXAnims(r1 = robot control computer index) */
 Next RobotControlComp_LoadGFXAnims(void) {
-    u32 tableOffset = R1 << 2;
+    u32 map_index = R1;
     /* register form: the original scales r1 in place before calling LoadGFXAnims,
      * which can return without writing r1, so callers then see index * 4 in r1;
      * the LoadGFXAnims wrapper does not set r1, so it must be written here. */
-    R1 = tableOffset;
-    load_robot_control_gfx_anims(tableOffset);
+    R1 = map_index << 2;
+    load_robot_control_gfx_anims(map_index);
     /* loading an animation leaves the caller's r8, r9 and r12 here */
     R1 = R8;
     R2 = R9;
@@ -1045,7 +1045,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(void) {
 /* Run all the setup needed when entering an Aquarium Comp map: warp data, BG
  * animation, tiles, coord events, camera, sprites, map text, map objects, and
  * any jack-in cutscene. */
-static void aquarium_comp_enter_map_group(GameState *state) {
+void aquarium_comp_enter_map_group(GameState *state) {
     u32 map_number = state->MapNumber;
 
     /* Point the warp state at this map's warp data */
@@ -1096,8 +1096,8 @@ static inline void call_LoadGFXAnims_AquariumComp_LoadGFXAnims(u32 *gfxAnimListA
 /* Start the background tile animations for one of the three Aquarium Comp areas.
  * area_offset is the area index times 4 (an offset into the table of script lists).
  * All three areas currently use the same list of animation scripts. */
-void load_aquarium_comp_gfx_anims(u32 area_offset) {
-    u32 *anim_script_list = off_8067BF8[area_offset / sizeof(*off_8067BF8)];
+void load_aquarium_comp_gfx_anims(u32 map_index) {
+    u32 *anim_script_list = off_8067BF8[map_index];
 
     call_LoadGFXAnims_AquariumComp_LoadGFXAnims(anim_script_list);
 }
@@ -1107,8 +1107,9 @@ void load_aquarium_comp_gfx_anims(u32 area_offset) {
  * does not overwrite that register, the offset is what the caller gets back.
  * The other output registers are the ones LoadGFXAnims leaves behind. */
 Next AquariumComp_LoadGFXAnims(void) {
-    R1 <<= 2;
-    load_aquarium_comp_gfx_anims(R1);
+    u32 map_index = R1;
+    R1 = map_index << 2;
+    load_aquarium_comp_gfx_anims(map_index);
     /* loading an animation leaves the caller's r8, r9 and r12 here */
     R1 = R8;
     R2 = R9;
@@ -1303,7 +1304,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_JudgeTree
  * Sets the warp data for the map, loads the background animation, map tiles,
  * coordinate events, camera, map sprites, text archives and map objects, then
  * starts the map's jack-in cutscene if one applies. */
-static void judge_tree_comp_enter_map_group(GameState *gameState) {
+void judge_tree_comp_enter_map_group(GameState *gameState) {
     u32 mapNumber = gameState->MapNumber;
 
     /* Per-map warp data table */
@@ -1349,9 +1350,9 @@ static inline void call_LoadGFXAnims_JudgeTreeComp_LoadGFXAnims(u32 *anim_list_a
 
 /* Start the GFX animations for one Judge Tree computer map.
  * off_80690D4 is a table of GFX animation script lists, one 32-bit guest pointer per map.
- * table_offset is the map's byte offset into that table (map index * 4). */
-void load_judge_tree_comp_gfx_anims(u32 table_offset) {
-    u32 *anim_list_addr = off_80690D4[table_offset / sizeof(*off_80690D4)];
+ * map_index is the map's place in that table. */
+void load_judge_tree_comp_gfx_anims(u32 map_index) {
+    u32 *anim_list_addr = off_80690D4[map_index];
 
     call_LoadGFXAnims_JudgeTreeComp_LoadGFXAnims(anim_list_addr);
 }
@@ -1359,8 +1360,9 @@ void load_judge_tree_comp_gfx_anims(u32 table_offset) {
 /* JudgeTreeComp_LoadGFXAnims(r1 = map index); the output registers are those LoadGFXAnims leaves.
  * r1 becomes the table offset before the call, and stays that way if LoadGFXAnims does not write it. */
 Next JudgeTreeComp_LoadGFXAnims(void) {
-    R1 = R1 << 2;
-    load_judge_tree_comp_gfx_anims(R1);
+    u32 map_index = R1;
+    R1 = map_index << 2;
+    load_judge_tree_comp_gfx_anims(map_index);
     /* loading an animation leaves the caller's r8, r9 and r12 here */
     R1 = R8;
     R2 = R9;
@@ -1563,7 +1565,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_MrWeather
 /* Enter a map of the Mr. Weather computer group: set the warp data, load the BG
  * animation, map tiles, coord events, camera, sprites, text archives and map
  * objects, then try to start the cutscene for entering after a jack-in. */
-static void mrweather_enter_map_group(GameState *game_state) {
+void mrweather_enter_map_group(GameState *game_state) {
     u32 map_number = game_state->MapNumber;
 
     /* Point the warp state at this map's warp data */
@@ -1606,9 +1608,9 @@ static inline void call_LoadGFXAnims_MrWeatherComp_LoadGFXAnims(u32 *anim_script
 
 /* Load the graphics animations for one of Mr. Weather's weather types.
  * off_806A084 is a table of guest pointers to GFX anim script lists, one word per type;
- * table_offset is the byte offset of the wanted type's entry. */
-void load_weather_gfx_anims(u32 table_offset) {
-    u32 *anim_script_list = off_806A084[table_offset / sizeof(*off_806A084)];
+ * map_index is the place of the map's entry. */
+void load_weather_gfx_anims(u32 map_index) {
+    u32 *anim_script_list = off_806A084[map_index];
 
     call_LoadGFXAnims_MrWeatherComp_LoadGFXAnims(anim_script_list);
 }
@@ -1617,8 +1619,9 @@ void load_weather_gfx_anims(u32 table_offset) {
 Next MrWeatherComp_LoadGFXAnims(void) {
     /* r1 holds the table offset going into LoadGFXAnims, and callers see that
      * value if LoadGFXAnims does not change r1 */
-    R1 = R1 * 4;
-    load_weather_gfx_anims(R1);
+    u32 map_index = R1;
+    R1 = map_index * 4;
+    load_weather_gfx_anims(map_index);
     /* loading an animation leaves the caller's r8, r9 and r12 here */
     R1 = R8;
     R2 = R9;
@@ -1814,7 +1817,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_PavilionC
 /* Load everything for the current map in the Pavilion/computer map groups: warp data,
  * BG animation, tile and event data, camera, sprites, text archives and map objects,
  * then start any cutscene that triggers on entering the map after jacking in. */
-static void pavilion_comp_enter_map_group(GameState *game_state) {
+void pavilion_comp_enter_map_group(GameState *game_state) {
     GameState *current_state;
 
     /* Point the warp state at this map's warp table. */
@@ -1878,8 +1881,8 @@ static inline void call_LoadGFXAnims_PavilionComp_LoadGFXAnims(u32 *gfxAnimList)
 /* Load the GFX animation scripts for one Pavilion Comp area.
  * The table at off_806AABC holds one guest address per area, each pointing to a
  * 0xFFFFFFFF-terminated script list; table_offset is the area's byte offset into that table. */
-void load_pavilion_comp_gfx_anims(u32 table_offset) {
-    u32 *anim_script_list = off_806AABC[table_offset / sizeof(*off_806AABC)];
+void load_pavilion_comp_gfx_anims(u32 map_index) {
+    u32 *anim_script_list = off_806AABC[map_index];
     /* LoadGFXAnims takes the guest address of the list in r0 and leaves its own
      * results in the registers, so nothing is returned here. */
     call_LoadGFXAnims_PavilionComp_LoadGFXAnims(anim_script_list);
@@ -1889,9 +1892,9 @@ void load_pavilion_comp_gfx_anims(u32 table_offset) {
 Next PavilionComp_LoadGFXAnims(void) {
     /* r1 holds the table offset (index << 2) for the call; it stays that value
      * unless LoadGFXAnims overwrites it, so it is set before the call. */
-    u32 table_offset = R1 << 2;
-    R1 = table_offset;
-    load_pavilion_comp_gfx_anims(table_offset);
+    u32 map_index = R1;
+    R1 = map_index << 2;
+    load_pavilion_comp_gfx_anims(map_index);
     /* loading an animation leaves the caller's r8, r9 and r12 here */
     R1 = R8;
     R2 = R9;
@@ -2095,7 +2098,7 @@ void try_start_cutscene_on_map_enter_after_jack_in(void);
  * sprites, map text, map objects, and any jack-in cutscene for the map.
  * Map group and number are re-read from the game state before each use, as the
  * original does. */
-static void homepages_enter_map_group(GameState *game_state) {
+void homepages_enter_map_group(GameState *game_state) {
     /* Point the warp state at this map's warp data */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
@@ -2149,9 +2152,9 @@ static inline void call_LoadGFXAnims_HomePages_LoadGFXAnims(u32 *gfxAnimList) {
 /* Start the background/tile animations of one HomePage.
  * table_offset is the byte offset of the HomePage's entry in the table (HomePage index * 4).
  * The table holds, per HomePage, a 0xFFFFFFFF-terminated list of GFX anim scripts (entry 4 is null). */
-void load_home_page_gfx_anims(u32 table_offset) {
+void load_home_page_gfx_anims(u32 map_index) {
     /* off_806C2F4 is still an untyped table: its entries need a pointer type before this cast can go */
-    u32 *anim_script_list = off_806C2F4[table_offset / sizeof(*off_806C2F4)];
+    u32 *anim_script_list = off_806C2F4[map_index];
 
     call_LoadGFXAnims_HomePages_LoadGFXAnims(anim_script_list);
 }
@@ -2160,8 +2163,9 @@ void load_home_page_gfx_anims(u32 table_offset) {
  * r1 is left as the table offset unless LoadGFXAnims overwrites it, so it must be
  * set before the call; the other output registers are those LoadGFXAnims leaves. */
 Next HomePages_LoadGFXAnims(void) {
-    R1 = R1 << 2;
-    load_home_page_gfx_anims(R1);
+    u32 map_index = R1;
+    R1 = map_index << 2;
+    load_home_page_gfx_anims(map_index);
     /* loading an animation leaves the caller's r8, r9 and r12 here */
     R1 = R8;
     R2 = R9;
@@ -2496,7 +2500,7 @@ void try_start_cutscene_on_map_enter_after_jack_in(void);
 /* Set up everything needed on entering a map: warp data, BG animation, map tiles,
  * coordinate events, camera, sprites, text archives, map objects and any on-enter
  * cutscene. */
-static void enter_map_group_Comps1_EnterMapGroup(GameState *game_state) {
+void enter_map_group_Comps1_EnterMapGroup(GameState *game_state) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
 
@@ -2553,9 +2557,9 @@ static inline void call_LoadGFXAnims_Comps1_LoadGFXAnims(u32 *scriptListAddr) {
 /* Look up the GFX animation script list for this Comps1 map variant and load it.
  * table_offset is the variant index already scaled to a word offset.
  * Every entry of the 16-entry table points to the same list (off_806DA50). */
-void comps1_load_gfx_anims(u32 table_offset) {
+void comps1_load_gfx_anims(u32 map_index) {
     /* no struct: table entry holding the address of a GFX animation script list */
-    u32 *script_list_addr = off_806DA10[table_offset / sizeof(*off_806DA10)];
+    u32 *script_list_addr = off_806DA10[map_index];
     call_LoadGFXAnims_Comps1_LoadGFXAnims(script_list_addr);
 }
 
@@ -2563,9 +2567,9 @@ void comps1_load_gfx_anims(u32 table_offset) {
  * The original scales r1 in place (lsl r1, r1, #2), and LoadGFXAnims may hand
  * that value back untouched in r1, so the scaled offset must be in r1 at the call. */
 Next Comps1_LoadGFXAnims(void) {
-    u32 table_offset = R1 << 2;
-    R1 = table_offset;
-    comps1_load_gfx_anims(table_offset);
+    u32 map_index = R1;
+    R1 = map_index << 2;
+    comps1_load_gfx_anims(map_index);
     /* loading an animation leaves the caller's r8, r9 and r12 here */
     R1 = R8;
     R2 = R9;
@@ -2833,7 +2837,7 @@ void init_uncomp_sprite_state(u32 slot_value);
 
 /* Load everything for the map named in the game state: warp data, BG animation, tiles,
  * coordinate events, camera, sprites, text archives and map objects. */
-static void enter_map_group_Comps2_EnterMapGroup(GameState *game_state) {
+void enter_map_group_Comps2_EnterMapGroup(GameState *game_state) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
     /* Point the warp state at this map's warp data. */
@@ -3152,7 +3156,7 @@ void try_start_cutscene_on_map_enter_after_jack_in(void);
 /* Uncompressed-sprite state buffer (unk_2037800). */
 #define UNCOMP_SPRITE_STATE_BUFFER A_eT4BattleObject20_LinkedList_Prev
 
-static void central_area_enter_map_group(GameState *game_state) {
+void central_area_enter_map_group(GameState *game_state) {
     WarpDataEntry *const *warp_data_table = CENTRAL_AREA_WARP_DATA_TABLE;
     const u32 *sprite_load_table = CENTRAL_AREA_SPRITE_LOAD_TABLE;
     u32 map_number = game_state->MapNumber;
@@ -3405,7 +3409,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_SeasideAr
 /* Load everything for the Seaside Area map the player is entering: warp data,
  * background animation, map tiles, coordinate events, camera, sprites, text
  * and map objects, then start any post-jack-in cutscene. */
-static void enter_seaside_map_group(GameState *game_state) {
+void enter_seaside_map_group(GameState *game_state) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
 
@@ -3450,8 +3454,8 @@ static inline void call_LoadGFXAnims_SeasideArea_LoadGFXAnims(u32 *gfxAnimList) 
  * off_80754F4 is a table of three script-list pointers; each list is an
  * 0xFFFFFFFF-terminated array of GFXAnimScript pointers. variant_offset
  * (variant * 4) selects the list. */
-void load_seaside_gfx_anims(u32 variant_offset) {
-    u32 *script_list = off_80754F4[variant_offset / sizeof(*off_80754F4)];
+void load_seaside_gfx_anims(u32 map_index) {
+    u32 *script_list = off_80754F4[map_index];
     call_LoadGFXAnims_SeasideArea_LoadGFXAnims(script_list);
 }
 
@@ -3459,10 +3463,11 @@ void load_seaside_gfx_anims(u32 variant_offset) {
  * call, and LoadGFXAnims can leave it unchanged, so the scaled value must be in
  * the register when LoadGFXAnims runs. */
 Next SeasideArea_LoadGFXAnims(void) {
+    u32 map_index = R1;
     R1 =
-        R1
+        map_index
         << 2; /* register form: the scaled variant offset stays in the register because LoadGFXAnims can leave it unchanged */
-    load_seaside_gfx_anims(R1);
+    load_seaside_gfx_anims(map_index);
     /* loading an animation leaves the caller's r8, r9 and r12 here */
     R1 = R8;
     R2 = R9;
@@ -3625,7 +3630,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GreenArea
 /* Set up a Green Area map on entry: remember its warp data, load its graphics,
  * collision/event data, camera, sprites, text and map objects, then start any
  * cutscene that should play after jacking in. */
-static void green_area_enter_map_group(GameState *game_state) {
+void green_area_enter_map_group(GameState *game_state) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
 
@@ -3855,7 +3860,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Undergrou
 
 /* Load everything for the map named in the game state: warp data, background
  * animation, tiles, coordinate events, camera, sprites, text and map objects. */
-static void enter_underground_map_group(GameState *gameState) {
+void enter_underground_map_group(GameState *gameState) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 mapNumber = gameState->MapNumber;
 
@@ -4077,7 +4082,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_SkyACDCAr
 /* Enter a map of the Sky / ACDC area group: set the warp table, load the BG
  * animation, map tiles, coordinate events, camera, sprites, text archives and
  * map objects, then start any jack-in cutscene for this map. */
-static void sky_acdc_area_enter_map_group(GameState *gameState) {
+void sky_acdc_area_enter_map_group(GameState *gameState) {
     /* Point the warp state at this map's warp data */
     u32 warpMapNumber = gameState->MapNumber;
     eToolkit.Warp2011bb0_Ptr->WarpDataPtr = off_8079F74[warpMapNumber];
@@ -4133,16 +4138,17 @@ static inline void call_LoadGFXAnims_SkyACDCArea_LoadGFXAnims(u32 *gfxAnimList) 
  * `list_offset` is the byte offset (map index * 4) into the area's table of
  * 0xFFFFFFFF-terminated GFX anim script lists.
  * The registers callers read afterwards are the ones LoadGFXAnims leaves behind. */
-void load_sky_acdc_gfx_anims(u32 list_offset) {
-    u32 *anim_list = off_807A988[list_offset / sizeof(*off_807A988)];
+void load_sky_acdc_gfx_anims(u32 map_index) {
+    u32 *anim_list = off_807A988[map_index];
 
     call_LoadGFXAnims_SkyACDCArea_LoadGFXAnims(anim_list);
 }
 
 /* SkyACDCArea_LoadGFXAnims(r1 = map index within the area) */
 Next SkyACDCArea_LoadGFXAnims(void) {
-    R1 = R1 << 2; /* callers see the table offset in r1 unless LoadGFXAnims changes it */
-    load_sky_acdc_gfx_anims(R1);
+    u32 map_index = R1;
+    R1 = map_index << 2; /* callers see the table offset in r1 unless LoadGFXAnims changes it */
+    load_sky_acdc_gfx_anims(map_index);
     /* loading an animation leaves the caller's r8, r9 and r12 here */
     R1 = R8;
     R2 = R9;
@@ -4387,7 +4393,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Undernet_
 
 /* Set up an Undernet map on entry: warp data, BG animation, map tiles and coord events,
  * camera, map sprites, text archives, map objects and any post-jack-in cutscene. */
-static void undernet_enter_map_group(GameState *gameState) {
+void undernet_enter_map_group(GameState *gameState) {
     /* point the warp state at this map's warp data */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     WarpDataEntry *const *warpDataByMap = off_807C82C;
@@ -4654,7 +4660,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Graveyard
 /* Set up everything for entering a map of the Graveyard / Immortal Area map group:
  * warp data, background animation, tiles, coordinate events, camera, sprites,
  * text archives, map objects, and any cutscene that starts on entry. */
-static void enter_graveyard_immortal_area(GameState *game_state) {
+void enter_graveyard_immortal_area(GameState *game_state) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
 
@@ -4698,8 +4704,8 @@ static inline void call_LoadGFXAnims_GraveyardImmortalArea_LoadGFXAnims(u32 *gfx
 
 /* Start the background tile animations for one map of the Graveyard / Immortal Area.
  * The table holds one pointer per map to that map's list of GFX animation scripts. */
-void load_graveyard_immortal_area_gfx_anims(u32 *const *map_anim_script_lists, u32 table_offset) {
-    u32 *anim_script_list = map_anim_script_lists[table_offset / sizeof(*map_anim_script_lists)];
+void load_graveyard_immortal_area_gfx_anims(u32 *const *map_anim_script_lists, u32 map_index) {
+    u32 *anim_script_list = map_anim_script_lists[map_index];
 
     call_LoadGFXAnims_GraveyardImmortalArea_LoadGFXAnims(anim_script_list);
 }
@@ -4708,10 +4714,10 @@ void load_graveyard_immortal_area_gfx_anims(u32 *const *map_anim_script_lists, u
 /* register form: r1 is also an output. The original leaves the table offset (index * 4) in it
  * going into LoadGFXAnims, and it stays there if LoadGFXAnims does not overwrite r1. */
 Next GraveyardImmortalArea_LoadGFXAnims(void) {
-    u32 table_offset = R1 << 2;
+    u32 map_index = R1;
 
-    R1 = table_offset;
-    load_graveyard_immortal_area_gfx_anims(G(u32 *, A_off_807ED80), table_offset);
+    R1 = map_index << 2;
+    load_graveyard_immortal_area_gfx_anims(G(u32 *, A_off_807ED80), map_index);
     /* loading an animation leaves the caller's r8, r9 and r12 here */
     R1 = R8;
     R2 = R9;

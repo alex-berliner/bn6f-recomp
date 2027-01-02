@@ -3333,7 +3333,7 @@ Next redrawBGTileMapWholeWindow_803086C(void) {
 /* ── nullsub_61 ── */
 /* nullsub_61 (080309FC): an empty stub. The original is just "mov pc, lr"
  * and does nothing else, so there is nothing to compute. */
-static void nullsub_61_body(void) {
+void nullsub_61_body(void) {
 }
 
 /* nullsub_61(lr) -> nothing. Returns straight to the caller. */
@@ -3355,90 +3355,360 @@ Next nullsub_62(void) {
 }
 
 /* ── EnterMap_RunMapGroupAsmFunction_8030A00 ── */
-/* Calls a map-group handler through its code address, as the original does with
- * `mov lr, pc; bx r0`. r0 = handler address, r1 = jump table base. */
-static void call_map_group_handler(u32 handler, u32 table_base) {
-    /* register form: the handler's inputs are r0 (its address) and r1 (the table base) */
-    R0 = handler;
-    R1 = table_base;
-    GUEST_CALL_ADDR(handler);
-}
+void acdc_town_enter_map_group(GameState *gameState);
+void central_town_enter_map(GameState *state);
+void cyber_academy_enter_map_group(GameState *game);
+void seaside_town_enter_map_group(GameState *game_state);
+void green_town_enter_map_group(GameState *game_state);
+void sky_town_enter_map_group(GameState *state);
+void expo_site_enter_map_group(GameState *state);
 
-/* Picks the jump table for a map group and runs the handler stored at its entry.
- * Groups from UNKNOWN_MAP_GROUP_START up use the unknown-group table, groups from
- * INTERNET_MAP_GROUP_START up use the internet table, and the rest use the real-world table. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void run_map_group_function(u32 map_group, u32 entry_r5) {
-    /* the guest calls below take these registers from here */
-    R5 = entry_r5;
-    const u32 *table_base;
-    u32 index;
-    u32 handler;
+void enter_map_group(GameState *game_state);
+void aquarium_comp_enter_map_group(GameState *state);
+void judge_tree_comp_enter_map_group(GameState *gameState);
+void mrweather_enter_map_group(GameState *game_state);
+void nullsub_61_body(void);
+void pavilion_comp_enter_map_group(GameState *game_state);
+void homepages_enter_map_group(GameState *game_state);
+void enter_map_group_Comps1_EnterMapGroup(GameState *game_state);
+void enter_map_group_Comps2_EnterMapGroup(GameState *game_state);
+void central_area_enter_map_group(GameState *game_state);
+void enter_seaside_map_group(GameState *game_state);
+void green_area_enter_map_group(GameState *game_state);
+void enter_underground_map_group(GameState *gameState);
+void sky_acdc_area_enter_map_group(GameState *gameState);
+void undernet_enter_map_group(GameState *gameState);
+void enter_graveyard_immortal_area(GameState *game_state);
+/* Selectors of EnterMap_RealWorldMapGroupJumptable (an index; the ROM words, in order: 0x0804ce91, 0x0804e62d, 0x08052689, 0x080595b9, 0x0805df09, 0x0806036d, 0x08062ab1). */
+enum {
+    REAL_ACDCTOWN_ENTER_MAP_GROUP = 0,
+    REAL_CENTRAL_TOWN_ENTER_MAP_GROUP = 1,
+    REAL_CYBER_ACADEMY_ENTER_MAP_GROUP = 2,
+    REAL_SEASIDE_TOWN_ENTER_MAP_GROUP = 3,
+    REAL_GREEN_TOWN_ENTER_MAP_GROUP = 4,
+    REAL_SKY_TOWN_ENTER_MAP_GROUP = 5,
+    REAL_EXPO_SITE_ENTER_MAP_GROUP = 6,
+};
 
-    if ((s32)map_group >= (s32)UNKNOWN_MAP_GROUP_START) {
-        table_base = EnterMap_UnkMapGroupJumptable;
-        index = map_group - UNKNOWN_MAP_GROUP_START;
-    } else if ((s32)map_group >= (s32)INTERNET_MAP_GROUP_START) {
-        table_base = EnterMap_InternetMapGroupJumptable;
-        index = map_group - INTERNET_MAP_GROUP_START;
+/* Selectors of EnterMap_InternetMapGroupJumptable (an index; the ROM words, in order: 0x080663d1, 0x08067b5d, 0x08069039, 0x08069fe9, 0x080309fd, 0x0806aa01, 0x080309fd, 0x080309fd, 0x0806c23d, 0x080309fd, 0x080309fd, 0x080309fd, 0x0806d8f9, 0x0806fc09, 0x080309fd, 0x080309fd, 0x08071b51, 0x0807544d, 0x08077d01, 0x0807931d, 0x0807a8e1, 0x0807cded, 0x0807ecd1). */
+enum {
+    NET_ROBOT_CONTROL_COMP_ENTER_MAP_GROUP = 0,
+    NET_AQUARIUM_COMP_ENTER_MAP_GROUP = 1,
+    NET_JUDGE_TREE_COMP_ENTER_MAP_GROUP = 2,
+    NET_MR_WEATHER_COMP_ENTER_MAP_GROUP = 3,
+    NET_NULLSUB_61 = 4,
+    NET_PAVILION_COMP_ENTER_MAP_GROUP = 5,
+    NET_NULLSUB_61_6 = 6,
+    NET_NULLSUB_61_7 = 7,
+    NET_HOME_PAGES_ENTER_MAP_GROUP = 8,
+    NET_NULLSUB_61_9 = 9,
+    NET_NULLSUB_61_10 = 10,
+    NET_NULLSUB_61_11 = 11,
+    NET_COMPS1_ENTER_MAP_GROUP = 12,
+    NET_COMPS2_ENTER_MAP_GROUP = 13,
+    NET_NULLSUB_61_14 = 14,
+    NET_NULLSUB_61_15 = 15,
+    NET_CENTRAL_AREA_ENTER_MAP_GROUP = 16,
+    NET_SEASIDE_AREA_ENTER_MAP_GROUP = 17,
+    NET_GREEN_AREA_ENTER_MAP_GROUP = 18,
+    NET_UNDERGROUND_ENTER_MAP_GROUP = 19,
+    NET_SKY_ACDCAREA_ENTER_MAP_GROUP = 20,
+    NET_UNDERNET_ENTER_MAP_GROUP = 21,
+    NET_GRAVEYARD_IMMORTAL_AREA_ENTER_MAP_GROUP = 22,
+};
+
+/* Selectors of EnterMap_UnkMapGroupJumptable (an index; the ROM words, in order: 0x080309fd). */
+enum {
+    UNKNOWN_NULLSUB_61 = 0,
+};
+
+/* Run the function that a map group runs when one of its maps is entered. */
+static void run_map_group_function(s32 group, GameState *gameState) {
+    if (group >= UNKNOWN_MAP_GROUP_START) {
+        switch (group - UNKNOWN_MAP_GROUP_START) {
+        case UNKNOWN_NULLSUB_61:
+            nullsub_61_body();
+            break;
+        default: /* past the handler table */
+            break;
+        }
+    } else if (group >= INTERNET_MAP_GROUP_START) {
+        switch (group - INTERNET_MAP_GROUP_START) {
+        case NET_ROBOT_CONTROL_COMP_ENTER_MAP_GROUP:
+            enter_map_group(gameState);
+            break;
+        case NET_AQUARIUM_COMP_ENTER_MAP_GROUP:
+            aquarium_comp_enter_map_group(gameState);
+            break;
+        case NET_JUDGE_TREE_COMP_ENTER_MAP_GROUP:
+            judge_tree_comp_enter_map_group(gameState);
+            break;
+        case NET_MR_WEATHER_COMP_ENTER_MAP_GROUP:
+            mrweather_enter_map_group(gameState);
+            break;
+        case NET_NULLSUB_61:
+            nullsub_61_body();
+            break;
+        case NET_PAVILION_COMP_ENTER_MAP_GROUP:
+            pavilion_comp_enter_map_group(gameState);
+            break;
+        case NET_NULLSUB_61_6:
+        case NET_NULLSUB_61_7:
+            nullsub_61_body();
+            break;
+        case NET_HOME_PAGES_ENTER_MAP_GROUP:
+            homepages_enter_map_group(gameState);
+            break;
+        case NET_NULLSUB_61_9:
+        case NET_NULLSUB_61_10:
+        case NET_NULLSUB_61_11:
+            nullsub_61_body();
+            break;
+        case NET_COMPS1_ENTER_MAP_GROUP:
+            enter_map_group_Comps1_EnterMapGroup(gameState);
+            break;
+        case NET_COMPS2_ENTER_MAP_GROUP:
+            enter_map_group_Comps2_EnterMapGroup(gameState);
+            break;
+        case NET_NULLSUB_61_14:
+        case NET_NULLSUB_61_15:
+            nullsub_61_body();
+            break;
+        case NET_CENTRAL_AREA_ENTER_MAP_GROUP:
+            central_area_enter_map_group(gameState);
+            break;
+        case NET_SEASIDE_AREA_ENTER_MAP_GROUP:
+            enter_seaside_map_group(gameState);
+            break;
+        case NET_GREEN_AREA_ENTER_MAP_GROUP:
+            green_area_enter_map_group(gameState);
+            break;
+        case NET_UNDERGROUND_ENTER_MAP_GROUP:
+            enter_underground_map_group(gameState);
+            break;
+        case NET_SKY_ACDCAREA_ENTER_MAP_GROUP:
+            sky_acdc_area_enter_map_group(gameState);
+            break;
+        case NET_UNDERNET_ENTER_MAP_GROUP:
+            undernet_enter_map_group(gameState);
+            break;
+        case NET_GRAVEYARD_IMMORTAL_AREA_ENTER_MAP_GROUP:
+            enter_graveyard_immortal_area(gameState);
+            break;
+        default: /* past the handler table */
+            break;
+        }
     } else {
-        table_base = EnterMap_RealWorldMapGroupJumptable;
-        index = map_group;
+        switch (group) {
+        case REAL_ACDCTOWN_ENTER_MAP_GROUP:
+            acdc_town_enter_map_group(gameState);
+            break;
+        case REAL_CENTRAL_TOWN_ENTER_MAP_GROUP:
+            central_town_enter_map(gameState);
+            break;
+        case REAL_CYBER_ACADEMY_ENTER_MAP_GROUP:
+            cyber_academy_enter_map_group(gameState);
+            break;
+        case REAL_SEASIDE_TOWN_ENTER_MAP_GROUP:
+            seaside_town_enter_map_group(gameState);
+            break;
+        case REAL_GREEN_TOWN_ENTER_MAP_GROUP:
+            green_town_enter_map_group(gameState);
+            break;
+        case REAL_SKY_TOWN_ENTER_MAP_GROUP:
+            sky_town_enter_map_group(gameState);
+            break;
+        case REAL_EXPO_SITE_ENTER_MAP_GROUP:
+            expo_site_enter_map_group(gameState);
+            break;
+        default: /* past the handler table */
+            break;
+        }
     }
-
-    handler = table_base[index];
-    call_map_group_handler(handler, (uintptr_t)table_base);
 }
 
-/* EnterMap_RunMapGroupAsmFunction_8030A00: r0 = map group.
- * Outputs (r5 r8 r9 r10 r11 r12) come from the handler it runs. */
+/* EnterMap_RunMapGroupAsmFunction_8030A00(r0 = map group, r5 = game state) */
 Next EnterMap_RunMapGroupAsmFunction_8030A00(void) {
-    run_map_group_function(R0, R5);
+    run_map_group_function(R0, G(GameState, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── LoadGFXAnimsForMapGroup ── */
-/* Calls the map group's loader through a code address (register form).
- * r0 = shifted table index, r1 = map_number exactly as the caller passed it,
- * r2 = loader address. The loader's own results in r1, r2 and r4-r12 are left alone. */
-/* register form: call through a code address (mov lr, pc; bx rN) */
-static void call_map_group_loader(u32 loader_addr, u32 shifted_index, u32 map_number) {
-    R0 = shifted_index;
-    R1 = map_number;
-    R2 = loader_addr;
-    GUEST_CALL_ADDR(loader_addr);
-}
+void load_acdc_town_gfx_anims(u32 map_index);
+void load_central_town_gfx_anims(u32 map_index);
+void load_cyber_academy_gfx_anims(u32 map_index);
+void seaside_town_load_gfx_anims(u32 map_index);
+void load_green_town_gfx_anims(u32 map);
+void load_sky_town_gfx_anims(u32 area);
+void expo_site_load_gfx_anims(u32 area);
 
-/* Picks the jump table for map_group (unknown range, internet, or real world)
- * and runs that group's loader. Values are full 32-bit, with signed range checks
- * as in the original cmp/bge sequence. */
-void load_gfx_anims_for_map_group_LoadGFXAnimsForMapGroup(u32 map_group, u32 map_number) {
-    u32 table;
-    u32 index;
-    u32 shifted_index;
+void load_robot_control_gfx_anims(u32 map_index);
+void load_aquarium_comp_gfx_anims(u32 map_index);
+void load_judge_tree_comp_gfx_anims(u32 map_index);
+void load_weather_gfx_anims(u32 map_index);
+void nullsub_62_body(void);
+void load_pavilion_comp_gfx_anims(u32 map_index);
+void load_home_page_gfx_anims(u32 map_index);
+void comps1_load_gfx_anims(u32 map_index);
+void comps2_load_gfx_anims(u32 variant);
+void load_central_area_gfx_anims(u32 map_index);
+void load_seaside_gfx_anims(u32 map_index);
+void green_area_load_gfx_anims(u32 variant);
+void load_underground_gfx_anims(u32 map);
+void load_sky_acdc_gfx_anims(u32 map_index);
+void load_undernet_gfx_anims(u32 variant);
+void load_graveyard_immortal_area_gfx_anims(u32 *const *map_anim_script_lists, u32 map_index);
+/* Selectors of RealWorldMapGroupLoadGFXAnimsJumptable (an index; the ROM words, in order: 0x0804cf33, 0x0804e6d1, 0x08052765, 0x08059665, 0x0805dfa3, 0x08060407, 0x08062b65). */
+enum {
+    REAL_ACDCTOWN_LOAD_GFXANIMS = 0,
+    REAL_CENTRAL_TOWN_LOAD_GFXANIMS = 1,
+    REAL_CYBER_ACADEMY_LOAD_GFXANIMS = 2,
+    REAL_SEASIDE_TOWN_LOAD_GFXANIMS = 3,
+    REAL_GREEN_TOWN_LOAD_GFXANIMS = 4,
+    REAL_SKY_TOWN_LOAD_GFXANIMS = 5,
+    REAL_EXPO_SITE_LOAD_GFXANIMS = 6,
+};
 
-    if ((s32)map_group >= (s32)UNKNOWN_MAP_GROUP_START) {
-        table = A_UnkMapGroupRangeLoadGFXAnimsJumptable;
-        index = map_group - UNKNOWN_MAP_GROUP_START;
-    } else if ((s32)map_group >= (s32)INTERNET_MAP_GROUP_START) {
-        table = A_InternetMapGroupLoadGFXAnimsJumptable;
-        index = map_group - INTERNET_MAP_GROUP_START;
+/* Selectors of InternetMapGroupLoadGFXAnimsJumptable (an index; the ROM words, in order: 0x08066451, 0x08067be5, 0x080690c3, 0x0806a071, 0x080309ff, 0x0806aaab, 0x080309ff, 0x080309ff, 0x0806c2e3, 0x080309ff, 0x080309ff, 0x080309ff, 0x0806d9fd, 0x0806fcf9, 0x080309ff, 0x080309ff, 0x08071be5, 0x080754e3, 0x08077d8b, 0x0807939b, 0x0807a975, 0x0807ce91, 0x0807ed6d). */
+enum {
+    NET_ROBOT_CONTROL_COMP_LOAD_GFXANIMS = 0,
+    NET_AQUARIUM_COMP_LOAD_GFXANIMS = 1,
+    NET_JUDGE_TREE_COMP_LOAD_GFXANIMS = 2,
+    NET_MR_WEATHER_COMP_LOAD_GFXANIMS = 3,
+    NET_NULLSUB_62 = 4,
+    NET_PAVILION_COMP_LOAD_GFXANIMS = 5,
+    NET_NULLSUB_62_6 = 6,
+    NET_NULLSUB_62_7 = 7,
+    NET_HOME_PAGES_LOAD_GFXANIMS = 8,
+    NET_NULLSUB_62_9 = 9,
+    NET_NULLSUB_62_10 = 10,
+    NET_NULLSUB_62_11 = 11,
+    NET_COMPS1_LOAD_GFXANIMS = 12,
+    NET_COMPS2_LOAD_GFXANIMS = 13,
+    NET_NULLSUB_62_14 = 14,
+    NET_NULLSUB_62_15 = 15,
+    NET_CENTRAL_AREA_LOAD_GFXANIMS = 16,
+    NET_SEASIDE_AREA_LOAD_GFXANIMS = 17,
+    NET_GREEN_AREA_LOAD_GFXANIMS = 18,
+    NET_UNDERGROUND_LOAD_GFXANIMS = 19,
+    NET_SKY_ACDCAREA_LOAD_GFXANIMS = 20,
+    NET_UNDERNET_LOAD_GFXANIMS = 21,
+    NET_GRAVEYARD_IMMORTAL_AREA_LOAD_GFXANIMS = 22,
+};
+
+/* Selectors of UnkMapGroupRangeLoadGFXAnimsJumptable (an index; the ROM words, in order: 0x080309ff). */
+enum {
+    UNKNOWN_NULLSUB_62 = 0,
+};
+
+/* Load the graphics animations of a map: each map group has its own loader. */
+void load_gfx_anims_for_map_group_LoadGFXAnimsForMapGroup(s32 group, u32 map_number) {
+    if (group >= UNKNOWN_MAP_GROUP_START) {
+        switch (group - UNKNOWN_MAP_GROUP_START) {
+        case UNKNOWN_NULLSUB_62:
+            nullsub_62_body();
+            break;
+        default: /* past the handler table */
+            break;
+        }
+    } else if (group >= INTERNET_MAP_GROUP_START) {
+        switch (group - INTERNET_MAP_GROUP_START) {
+        case NET_ROBOT_CONTROL_COMP_LOAD_GFXANIMS:
+            load_robot_control_gfx_anims(map_number);
+            break;
+        case NET_AQUARIUM_COMP_LOAD_GFXANIMS:
+            load_aquarium_comp_gfx_anims(map_number);
+            break;
+        case NET_JUDGE_TREE_COMP_LOAD_GFXANIMS:
+            load_judge_tree_comp_gfx_anims(map_number);
+            break;
+        case NET_MR_WEATHER_COMP_LOAD_GFXANIMS:
+            load_weather_gfx_anims(map_number);
+            break;
+        case NET_NULLSUB_62:
+            nullsub_62_body();
+            break;
+        case NET_PAVILION_COMP_LOAD_GFXANIMS:
+            load_pavilion_comp_gfx_anims(map_number);
+            break;
+        case NET_NULLSUB_62_6:
+        case NET_NULLSUB_62_7:
+            nullsub_62_body();
+            break;
+        case NET_HOME_PAGES_LOAD_GFXANIMS:
+            load_home_page_gfx_anims(map_number);
+            break;
+        case NET_NULLSUB_62_9:
+        case NET_NULLSUB_62_10:
+        case NET_NULLSUB_62_11:
+            nullsub_62_body();
+            break;
+        case NET_COMPS1_LOAD_GFXANIMS:
+            comps1_load_gfx_anims(map_number);
+            break;
+        case NET_COMPS2_LOAD_GFXANIMS:
+            comps2_load_gfx_anims(map_number);
+            break;
+        case NET_NULLSUB_62_14:
+        case NET_NULLSUB_62_15:
+            nullsub_62_body();
+            break;
+        case NET_CENTRAL_AREA_LOAD_GFXANIMS:
+            load_central_area_gfx_anims(map_number);
+            break;
+        case NET_SEASIDE_AREA_LOAD_GFXANIMS:
+            load_seaside_gfx_anims(map_number);
+            break;
+        case NET_GREEN_AREA_LOAD_GFXANIMS:
+            green_area_load_gfx_anims(map_number);
+            break;
+        case NET_UNDERGROUND_LOAD_GFXANIMS:
+            load_underground_gfx_anims(map_number);
+            break;
+        case NET_SKY_ACDCAREA_LOAD_GFXANIMS:
+            load_sky_acdc_gfx_anims(map_number);
+            break;
+        case NET_UNDERNET_LOAD_GFXANIMS:
+            load_undernet_gfx_anims(map_number);
+            break;
+        case NET_GRAVEYARD_IMMORTAL_AREA_LOAD_GFXANIMS:
+            load_graveyard_immortal_area_gfx_anims((u32 *const *)off_807ED80, map_number);
+            break;
+        default: /* past the handler table */
+            break;
+        }
     } else {
-        table = A_RealWorldMapGroupLoadGFXAnimsJumptable;
-        index = map_group;
+        switch (group) {
+        case REAL_ACDCTOWN_LOAD_GFXANIMS:
+            load_acdc_town_gfx_anims(map_number);
+            break;
+        case REAL_CENTRAL_TOWN_LOAD_GFXANIMS:
+            load_central_town_gfx_anims(map_number);
+            break;
+        case REAL_CYBER_ACADEMY_LOAD_GFXANIMS:
+            load_cyber_academy_gfx_anims(map_number);
+            break;
+        case REAL_SEASIDE_TOWN_LOAD_GFXANIMS:
+            seaside_town_load_gfx_anims(map_number);
+            break;
+        case REAL_GREEN_TOWN_LOAD_GFXANIMS:
+            load_green_town_gfx_anims(map_number);
+            break;
+        case REAL_SKY_TOWN_LOAD_GFXANIMS:
+            load_sky_town_gfx_anims(map_number);
+            break;
+        case REAL_EXPO_SITE_LOAD_GFXANIMS:
+            expo_site_load_gfx_anims(map_number);
+            break;
+        default: /* past the handler table */
+            break;
+        }
     }
-
-    shifted_index = index << 2;
-    call_map_group_loader(LD32(table + shifted_index), shifted_index, map_number);
 }
 
-/* LoadGFXAnimsForMapGroup(r0 = map_group, r1 = map_number).
- * The loader clobbers LR, so the caller's return address is saved first and
- * restored before returning (the original's push {lr} / pop {pc}). */
+/* LoadGFXAnimsForMapGroup(r0 = map group, r1 = map number) */
 Next LoadGFXAnimsForMapGroup(void) {
-    u32 return_addr = LR;
     load_gfx_anims_for_map_group_LoadGFXAnimsForMapGroup(R0, R1);
-    LR = return_addr;
     RETURN_TO_CALLER();
 }
 

@@ -559,8 +559,8 @@ Next battle_initReturnSceneGfx(void) {
 
 /* ── battle_dispatchByR5Byte1_8038B64 ── */
 /* the handlers of off_8038B78 (typed functions, called directly) */
-void begin_fade_wait_state(Rec_begin_fade_wait_state_obj *obj);
-void dispatch_exit_transition_state(Rec_dispatch_exit_transition_state_object *object);
+void begin_fade_wait_state(ExitTransition *obj);
+void dispatch_exit_transition_state(ExitTransition *state, u32 sound_param, u32 loaded_second);
 /* Handler table: the state byte at [r5+1] is used directly as a byte offset,
  * so only entries 0 and 4 (the two Thumb code pointers) are valid. */
 
@@ -572,14 +572,14 @@ enum {
 
 /* Pick and run the exit-transition handler for the state byte at state_ptr+1.
  */
-static void dispatch_exit_state(Rec_dispatch_exit_state_state_ptr *state_ptr) {
-    u32 state_index = state_ptr->unk_01;
+static void dispatch_exit_state(ExitTransition *state_ptr, u32 sound_param, u32 loaded_second) {
+    u32 state_index = state_ptr->Phase;
     switch (state_index) {
     case RUN_BATTLE_ADVANCE_TO_STATE4_WHEN_FADE_DONE_8038B80:
-        begin_fade_wait_state((Rec_begin_fade_wait_state_obj *)state_ptr);
+        begin_fade_wait_state(state_ptr);
         break;
     case RUN_BATTLE_DISPATCH_EXIT_TRANSITION_STATE_8038B9C:
-        dispatch_exit_transition_state((Rec_dispatch_exit_transition_state_object *)state_ptr);
+        dispatch_exit_transition_state(state_ptr, sound_param, loaded_second);
         break;
     default: /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf7cdb500) */
         break;
@@ -588,7 +588,7 @@ static void dispatch_exit_state(Rec_dispatch_exit_state_state_ptr *state_ptr) {
 
 /* battle_dispatchByR5Byte1_8038B64(r5 = state pointer) */
 Next battle_dispatchByR5Byte1_8038B64(void) {
-    dispatch_exit_state(G(Rec_dispatch_exit_state_state_ptr, R5));
+    dispatch_exit_state(G(ExitTransition, R5), R2, R9);
     RETURN_TO_CALLER();
 }
 
@@ -603,45 +603,131 @@ enum {
 
 /* Once the screen fade is no longer running, advance the object to its next state
  * and start that state's 120-frame timer. */
-void begin_fade_wait_state(Rec_begin_fade_wait_state_obj *obj) {
+void begin_fade_wait_state(ExitTransition *obj) {
     if (screen_fade_active_flag() == FADE_STILL_ACTIVE) {
         return;
     }
-    obj->unk_01 = STATE_AFTER_FADE_sub_8038B80;
-    obj->unk_02 = 0;
-    obj->unk_04 = AFTER_FADE_TIMER_FRAMES;
-    obj->unk_06 = 0;
+    obj->Phase = STATE_AFTER_FADE_sub_8038B80;
+    obj->Step = 0;
+    obj->Timer = AFTER_FADE_TIMER_FRAMES;
+    obj->Round = 0;
 }
 
 Next battle_advanceToState4WhenFadeDone_8038B80(void) {
-    begin_fade_wait_state(G(Rec_begin_fade_wait_state_obj, R5));
+    begin_fade_wait_state(G(ExitTransition, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_dispatchExitTransitionState_8038B9C ── */
-/* Calls one guest exit-transition handler by its code address. The call
- * overwrites LR (mov lr, pc), so the adapter restores it afterwards. */
-static void call_exit_state_handler(
-    u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(handler);
+void tick_state_timer_sub_8038BEC(ExitTransition *state);
+u32 advance_object_frame(ExitTransition *obj);
+void beast_out_tick_settle_and_emote(ExitTransition *obj);
+u32 scroll_layers_step(ExitTransition *state);
+void tick_state_timer(ExitTransition *object);
+void tick_work_timer(ExitTransition *work);
+void tick_exit_countdown(ExitTransition *object);
+u32 tick_delayed_sound_and_anims(ExitTransition *obj, u32 sound_param, u32 loaded_second,
+                                 Rec_load_gfx_anim_script *first_anim, Rec_load_gfx_anim_script *second_anim);
+void tick_gfx_timer(ExitTransition *obj, Rec_load_gfx_anim_script *first_script,
+                    Rec_load_gfx_anim_script *second_script);
+void tick_countdown_timer_battle_tickExitTimerThenSetState2C_8038E48(S2008450 *obj);
+void emotion_window_tick(ExitTransition *window, u32 *last_value, u32 *pair_result);
+LoadLeftovers tick_gfx_anim_timer(Joypad *exit_record, Rec_load_gfx_anim_script *first_script,
+                                  Rec_load_gfx_anim_script *second_script, LoadLeftovers unchanged,
+                                  LoadLeftovers after_load);
+u32 comm_error_gfx_reload_tick(Joypad *block, Rec_load_gfx_anim_script *first_script,
+                               Rec_load_gfx_anim_script *second_script, u32 leftover, u32 reload_leftover);
+void wait_for_any_key_start_fade(ExitTransition *obj);
+void tick_work_timer(ExitTransition *work);
+ExitCountdownResult tick_second_exit_countdown(ExitTransition *object, u32 value, u32 emotion_flags, bool zero,
+                                               bool negative, bool carry, bool overflow);
+
+/* Selectors of off_8038BB0 (a byte offset; the ROM words, in order: 0x08038bed, 0x08038c11, 0x08038c79, 0x08038cf5, 0x08038d7d, 0x08038d95, 0x08038db1, 0x08038dc9, 0x08038de1, 0x08038e15, 0x08038e49, 0x08038e5d, 0x08038e79, 0x08038ead, 0x08038edd). */
+enum {
+    RUN_BATTLE_EXIT_TIMER_THEN_SET_STATE4 = 0,
+    RUN_BATTLE_EXIT_STATE_MOVE_THREE_OBJECTS = 4,
+    RUN_BATTLE_BEAST_OUT_TICK_SETTLE_AND_EMOTE = 8,
+    RUN_BATTLE_SCROLL_LAYERS_TICK = 12,
+    RUN_OBJECT_STATE_TIMER_EXPIRE = 16,
+    RUN_BATTLE_EXIT_STATE_DELAY_THEN_INIT_WORK_AREA5 = 20,
+    RUN_BATTLE_TICK_EXIT_COUNTDOWN_TO_STATE1_C = 24,
+    RUN_SECOND_EXIT_COUNTDOWN = 28,
+    RUN_OBJECT_DELAYED_SOUND_AND_ANIMS = 32,
+    RUN_BATTLE_EXIT_TRANSITION_LOAD_GFX_ANIMS_AFTER_WAIT = 36,
+    RUN_BATTLE_TICK_EXIT_TIMER_THEN_SET_STATE2_C = 40,
+    RUN_BATTLE_EMOTION_WINDOW_SETUP_ON_TIMER = 44,
+    RUN_BATTLE_EXIT_TIMER_THEN_LOAD_GFX_ANIMS = 48,
+    RUN_BATTLE_COMM_ERROR_GFX_RELOAD_TICK = 52,
+    RUN_T3_WAIT_FOR_ANY_KEY_START_FADE = 56,
+};
+
+/* Run the current step of the exit transition. */
+void dispatch_exit_transition_state(ExitTransition *state, u32 sound_param, u32 loaded_second) {
+    /* what the handlers leave in these is not read after the call */
+    u32 last_value = sound_param;
+    u32 pair_result = 0;
+    switch (state->Step) {
+    case RUN_BATTLE_EXIT_TIMER_THEN_SET_STATE4:
+        tick_state_timer_sub_8038BEC(state);
+        break;
+    case RUN_BATTLE_EXIT_STATE_MOVE_THREE_OBJECTS:
+        advance_object_frame(state);
+        break;
+    case RUN_BATTLE_BEAST_OUT_TICK_SETTLE_AND_EMOTE:
+        beast_out_tick_settle_and_emote(state);
+        break;
+    case RUN_BATTLE_SCROLL_LAYERS_TICK:
+        scroll_layers_step(state);
+        break;
+    case RUN_OBJECT_STATE_TIMER_EXPIRE:
+        tick_state_timer(state);
+        break;
+    case RUN_BATTLE_EXIT_STATE_DELAY_THEN_INIT_WORK_AREA5:
+        tick_work_timer(state);
+        break;
+    case RUN_BATTLE_TICK_EXIT_COUNTDOWN_TO_STATE1_C:
+        tick_exit_countdown(state);
+        break;
+    case RUN_SECOND_EXIT_COUNTDOWN:
+        tick_second_exit_countdown(state, 0, 0, false, false, false, false);
+        break;
+    case RUN_OBJECT_DELAYED_SOUND_AND_ANIMS:
+        tick_delayed_sound_and_anims(state, sound_param, loaded_second,
+                                     (Rec_load_gfx_anim_script *)(uintptr_t)A_byte_803891C,
+                                     (Rec_load_gfx_anim_script *)(uintptr_t)A_byte_80389AC);
+        break;
+    case RUN_BATTLE_EXIT_TRANSITION_LOAD_GFX_ANIMS_AFTER_WAIT:
+        tick_gfx_timer(state, (Rec_load_gfx_anim_script *)(uintptr_t)A_byte_80387FC,
+                       (Rec_load_gfx_anim_script *)(uintptr_t)A_byte_803888C);
+        break;
+    case RUN_BATTLE_TICK_EXIT_TIMER_THEN_SET_STATE2_C:
+        tick_countdown_timer_battle_tickExitTimerThenSetState2C_8038E48((S2008450 *)state);
+        break;
+    case RUN_BATTLE_EMOTION_WINDOW_SETUP_ON_TIMER:
+        emotion_window_tick(state, &last_value, &pair_result);
+        break;
+    case RUN_BATTLE_EXIT_TIMER_THEN_LOAD_GFX_ANIMS:
+        tick_gfx_anim_timer((Joypad *)state, (Rec_load_gfx_anim_script *)(uintptr_t)A_byte_80389AC,
+                            (Rec_load_gfx_anim_script *)(uintptr_t)A_byte_8038A3C, (LoadLeftovers){sound_param, 0},
+                            (LoadLeftovers){loaded_second, 0});
+        break;
+    case RUN_BATTLE_COMM_ERROR_GFX_RELOAD_TICK:
+        comm_error_gfx_reload_tick((Joypad *)state, (Rec_load_gfx_anim_script *)(uintptr_t)A_byte_8038A6C,
+                                   (Rec_load_gfx_anim_script *)(uintptr_t)A_byte_8038A84, sound_param, loaded_second);
+        break;
+    case RUN_T3_WAIT_FOR_ANY_KEY_START_FADE:
+        wait_for_any_key_start_fade(state);
+        break;
+    default: /* past the handler table */
+        break;
+    }
 }
 
-/* Runs the exit-transition handler selected by the object's state byte
- * (offset 2). The state byte is used as a raw byte offset into the handler
- * table, as the original does, so states are multiples of 4. */
-void dispatch_exit_transition_state(Rec_dispatch_exit_transition_state_object *object) {
-    u32 state = object->unk_02;
-    u32 handler = off_8038BB0[state / sizeof(*off_8038BB0)];
-    call_exit_state_handler(handler);
-}
-
-/* battle_dispatchExitTransitionState_8038B9C: r5 = battle object.
- * Returns to the caller; LR is restored to its entry value as the original's
- * push {lr} / pop {pc} would do. */
+/* battle_dispatchExitTransitionState_8038B9C(r5 = the transition; what the steps leave in r2 and r4 is not handed on: no caller reads it) */
 Next battle_dispatchExitTransitionState_8038B9C(void) {
-    u32 return_addr = LR;
-    dispatch_exit_transition_state(G(Rec_dispatch_exit_transition_state_object, R5));
-    LR = return_addr;
+    u32 saved_r5 = R5;
+    dispatch_exit_transition_state(G(ExitTransition, R5), R2, R9);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -661,21 +747,21 @@ enum {
 
 /* When the exit timer expires, advance the state and initialize the
  * three emotion entries for the selected slot. */
-static void tick_state_timer_sub_8038BEC(Rec_tick_state_timer_sub_8038BEC_state *state) {
-    if (--state->unk_04 != 0) {
+void tick_state_timer_sub_8038BEC(ExitTransition *state) {
+    if (--state->Timer != 0) {
         return;
     }
 
-    state->unk_02 = EXIT_STATE_INIT_EMOTIONS;
-    state->unk_04 = EXIT_TIMER_RELOAD_FRAMES_battle_exitTimerThenSetState4_8038BEC;
-    call_sub_8038FB4(state->unk_06);
-    state->unk_08 = EXIT_EMOTION_INITIAL_VALUE;
+    state->Step = EXIT_STATE_INIT_EMOTIONS;
+    state->Timer = EXIT_TIMER_RELOAD_FRAMES_battle_exitTimerThenSetState4_8038BEC;
+    call_sub_8038FB4(state->Round);
+    state->Position = EXIT_EMOTION_INITIAL_VALUE;
 }
 
 /* battle_exitTimerThenSetState4_8038BEC(r5 = state pointer, lr = return address) */
 Next battle_exitTimerThenSetState4_8038BEC(void) {
     u32 caller_lr = LR;
-    tick_state_timer_sub_8038BEC(G(Rec_tick_state_timer_sub_8038BEC_state, R5));
+    tick_state_timer_sub_8038BEC(G(ExitTransition, R5));
     LR = caller_lr;
     RETURN_TO_CALLER();
 }
@@ -729,9 +815,9 @@ enum {
  * Every tick the position moves on and the three objects are refreshed and repositioned.
  * A sound plays when the timer reads 9. When the timer runs out, the state changes,
  * the default emotion entry is set up, a GFX animation is loaded and the timer is re-armed. */
-static u32 advance_object_frame(Rec_advance_object_frame_obj *obj) {
-    u32 pos = obj->unk_08 + POSITION_STEP;
-    obj->unk_08 = pos;
+u32 advance_object_frame(ExitTransition *obj) {
+    u32 pos = obj->Position + POSITION_STEP;
+    obj->Position = pos;
 
     /* Give the new position to each of the three objects. */
     call_sub_811D66C(pos, FIRST_MOVED_OBJECT);
@@ -747,31 +833,31 @@ static u32 advance_object_frame(Rec_advance_object_frame_obj *obj) {
         update_object_by_index(index, &status, &entry, &move);
     }
 
-    u16 timer = obj->unk_04;
+    u16 timer = obj->Timer;
     if (timer == WARNING_SOUND_TIMER) {
         call_PlaySoundEffect_sub_8038C10(EXIT_WARNING_SOUND, move);
     }
 
     /* Count the timer down. Keep going while it is still non-zero. */
     timer--;
-    obj->unk_04 = timer;
+    obj->Timer = timer;
     if (timer != 0) {
         return pos;
     }
 
     /* Timer expired: switch state, set up the emotion entry, load the animation. */
-    obj->unk_02 = STATE_AFTER_EXIT_MOVE;
+    obj->Step = STATE_AFTER_EXIT_MOVE;
     call_sub_8039074();
     call_LoadGFXAnim_sub_8038C10(A_byte_803875C);
 
-    obj->unk_04 = TIMER_REARM_FRAMES;
+    obj->Timer = TIMER_REARM_FRAMES;
     return pos;
 }
 
 /* battle_exitStateMoveThreeObjects_8038C10: r5 = object pointer. Returns the new position in r4. */
 Next battle_exitStateMoveThreeObjects_8038C10(void) {
     u32 object = R5;
-    R4 = advance_object_frame(G(Rec_advance_object_frame_obj, object));
+    R4 = advance_object_frame(G(ExitTransition, object));
     R5 = object;
     RETURN_TO_CALLER();
 }
@@ -824,14 +910,14 @@ enum {
     BEASTOUT_STATE_EMOTE = 0xC    /* stage number for the emote stage */
 };
 
-static void beast_out_tick_settle_and_emote(Rec_beast_out_tick_settle_and_emote_obj *obj) {
-    u32 phase = obj->unk_08;
+void beast_out_tick_settle_and_emote(ExitTransition *obj) {
+    u32 phase = obj->Position;
     u32 offset;
 
     /* Settle phase: count down while positive, otherwise clear the offset. */
     if ((s32)phase > 0) {
         offset = phase - BEASTOUT_PHASE_STEP;
-        obj->unk_08 = offset;
+        obj->Position = offset;
     } else {
         call_sub_811DBF0(BEASTOUT_ENTRY_FIRST);
         call_sub_811DBF0(BEASTOUT_ENTRY_SECOND);
@@ -855,22 +941,22 @@ static void beast_out_tick_settle_and_emote(Rec_beast_out_tick_settle_and_emote_
     update_object_by_index(move, &x, &y, &move);
 
     /* Stage timer: keep ticking until it reaches zero. */
-    if (--obj->unk_04 != 0) {
+    if (--obj->Timer != 0) {
         return;
     }
 
     /* Timer expired: enter the emote stage and start the emotion sequence. */
-    obj->unk_02 = BEASTOUT_STATE_EMOTE;
+    obj->Step = BEASTOUT_STATE_EMOTE;
     /* The sound parameter is what the last position update left behind. */
     call_PlaySoundEffect_battle_beastOutTickSettleAndEmote_8038C78(SOUND_LOG_IN_77, move);
-    call_battle_initBeastOutEmotionEntries(obj->unk_06);
-    obj->unk_04 = BEASTOUT_TIMER_RELOAD;
+    call_battle_initBeastOutEmotionEntries(obj->Round);
+    obj->Timer = BEASTOUT_TIMER_RELOAD;
 }
 
 /* battle_beastOutTickSettleAndEmote_8038C78(r5 = beast out object) */
 Next battle_beastOutTickSettleAndEmote_8038C78(void) {
     u32 object = R5;
-    beast_out_tick_settle_and_emote(G(Rec_beast_out_tick_settle_and_emote_obj, R5));
+    beast_out_tick_settle_and_emote(G(ExitTransition, R5));
     R5 = object;
     RETURN_TO_CALLER();
 }
@@ -919,12 +1005,12 @@ enum {
     RESET_PHASE_FRAMES = 0x14 /* length of the phase after the record reset */
 };
 
-static u32 scroll_layers_step(Rec_scroll_layers_step_state *state) {
-    u32 scroll = state->unk_08;
+u32 scroll_layers_step(ExitTransition *state) {
+    u32 scroll = state->Position;
 
     if ((s32)scroll > 0) {
         scroll -= SCROLL_STEP;
-        state->unk_08 = scroll;
+        state->Position = scroll;
     } else {
         for (u32 layer = 0; layer < SCROLL_LAYER_COUNT; layer++) {
             call_sub_811DBF0_battle_scrollLayersTick(layer);
@@ -947,20 +1033,20 @@ static u32 scroll_layers_step(Rec_scroll_layers_step_state *state) {
     }
 
     /* Count down the phase timer; keep going until it reaches zero. */
-    if (--state->unk_04 != 0) {
+    if (--state->Timer != 0) {
         return scroll;
     }
 
     /* Timer expired: advance to the next phase. */
-    u32 phase = state->unk_06 + 1;
+    u32 phase = state->Round + 1;
     if (phase < SCROLL_PHASE_LIMIT) {
-        state->unk_06 = phase;
-        state->unk_02 = 0;
-        state->unk_04 = PHASE_FRAMES;
+        state->Round = phase;
+        state->Step = 0;
+        state->Timer = PHASE_FRAMES;
     } else {
         call_battle_resetEStructRecords_8046664_battle_scrollLayersTick();
-        state->unk_02 = PHASE_FLAG_RESET;
-        state->unk_04 = RESET_PHASE_FRAMES;
+        state->Step = PHASE_FLAG_RESET;
+        state->Timer = RESET_PHASE_FRAMES;
     }
     return scroll;
 }
@@ -968,7 +1054,7 @@ static u32 scroll_layers_step(Rec_scroll_layers_step_state *state) {
 /* battle_scrollLayersTick: r5 = state pointer; r4 = scroll value on return. */
 Next battle_scrollLayersTick(void) {
     u32 state_address = R5;
-    R4 = scroll_layers_step(G(Rec_scroll_layers_step_state, R5));
+    R4 = scroll_layers_step(G(ExitTransition, R5));
     R5 = state_address;
     RETURN_TO_CALLER();
 }
@@ -981,14 +1067,6 @@ static inline void call_battle_initEmotionSlotsAndUnpackGfx_8039024(void) {
     init_emotion_slots_and_unpack_gfx();
 }
 
-/* layout as this function uses it: a state byte and a countdown timer */
-typedef struct {
-    u8 pad_00[2];
-    u8 State;
-    u8 pad_03[1];
-    u16 Timer;
-} StateTimerRecord;
-
 enum {
     STATE_AFTER_TIMER = 0x14, /* state entered when the timer runs out */
     TIMER_RELOAD = 0x2E       /* timer value for that state */
@@ -997,19 +1075,19 @@ enum {
 /* Ticks the object's state timer. When it runs out, switches the object to the
  * next state, reloads the timer, and re-initializes the emotion slots.
  * Otherwise only the decremented timer is stored. */
-static void tick_state_timer(StateTimerRecord *object) {
+void tick_state_timer(ExitTransition *object) {
     if (--object->Timer != 0) {
         return;
     }
 
-    object->State = STATE_AFTER_TIMER;
+    object->Step = STATE_AFTER_TIMER;
     object->Timer = TIMER_RELOAD;
     call_battle_initEmotionSlotsAndUnpackGfx_8039024();
 }
 
 /* object_stateTimerExpire: r5 = object pointer. */
 Next object_stateTimerExpire(void) {
-    tick_state_timer(G(StateTimerRecord, R5));
+    tick_state_timer(G(ExitTransition, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1021,30 +1099,21 @@ enum {
     STATE_AFTER_EXIT_DELAY = 0x18,
 };
 
-/* The two values the work area initialisation hands on to this step's caller. */
-
 /* Exit transition delay: count down the work area's timer by one. When it runs
  * out, reload it, advance the state and initialise work area 5.
- * While the timer is still running, the passed-in values are returned unchanged. */
-static u32 tick_work_timer(Rec_tick_work_timer_work *work, u32 init_third) {
-    u32 result = init_third;
-
-    if (--work->unk_04 != 0) {
-        return result;
+ */
+void tick_work_timer(ExitTransition *work) {
+    if (--work->Timer != 0) {
+        return;
     }
-
-    work->unk_04 = EXIT_TIMER_RELOAD_FRAMES_sub_8038D94;
-    work->unk_02 = STATE_AFTER_EXIT_DELAY;
-
-    work_area_init_result init = do_work_area_init();
-    result = init.third;
-    return result;
+    work->Timer = EXIT_TIMER_RELOAD_FRAMES_sub_8038D94;
+    work->Step = STATE_AFTER_EXIT_DELAY;
+    do_work_area_init();
 }
 
 Next battle_exitStateDelayThenInitWorkArea5_8038D94(void) {
     u32 kept_r5 = R5;
-    u32 result = tick_work_timer(G(Rec_tick_work_timer_work, R5), R2);
-    R2 = result;
+    tick_work_timer(G(ExitTransition, R5));
     R5 = kept_r5;
     RETURN_TO_CALLER();
 }
@@ -1061,30 +1130,22 @@ enum {
     EXIT_EMOTION_ENTRY_FLAGS = 0xB /* flags of the emotion entry set up after the second countdown */
 };
 
-typedef struct {
-    u32 value;     /* the counted-down timer, or the incoming value when the countdown ended */
-    u32 nz_source; /* value whose sign and zeroness give the N and Z flags */
-    bool carry;
-    bool overflow;
-    u32 emotion_flags; /* changed only when the emotion entry is set up */
-} ExitCountdownResult;
-
 /* Counts the exit timer down; when it ends, reloads it and advances the state. */
-static void tick_exit_countdown(Rec_tick_timer_object *object) {
-    if (--object->unk_04 == 0) {
-        object->unk_04 = EXIT_HEAD_RELOAD_FRAMES;
-        object->unk_02 = EXIT_HEAD_NEXT_STATE;
+void tick_exit_countdown(ExitTransition *object) {
+    if (--object->Timer == 0) {
+        object->Timer = EXIT_HEAD_RELOAD_FRAMES;
+        object->Step = EXIT_HEAD_NEXT_STATE;
     }
 }
 
 /* Second countdown: when it ends, reloads the timer, advances the state and sets up the
  * emotion entry. */
-static ExitCountdownResult tick_second_exit_countdown(Rec_tick_timer_object *object, u32 value, u32 emotion_flags,
-                                                      bool zero, bool negative, bool carry, bool overflow) {
+ExitCountdownResult tick_second_exit_countdown(ExitTransition *object, u32 value, u32 emotion_flags, bool zero,
+                                               bool negative, bool carry, bool overflow) {
     ExitCountdownResult result;
-    u32 old_timer = object->unk_04;
+    u32 old_timer = object->Timer;
 
-    object->unk_04 = old_timer - 1;
+    object->Timer = old_timer - 1;
     if (old_timer != 1) {
         result.value = old_timer - 1;
         result.nz_source = old_timer - 1;
@@ -1094,8 +1155,8 @@ static ExitCountdownResult tick_second_exit_countdown(Rec_tick_timer_object *obj
         return result;
     }
 
-    object->unk_04 = EXIT_SECOND_RELOAD_FRAMES;
-    object->unk_02 = EXIT_SECOND_NEXT_STATE;
+    object->Timer = EXIT_SECOND_RELOAD_FRAMES;
+    object->Step = EXIT_SECOND_NEXT_STATE;
     init_emotion_table_entry_3A_6_B();
 
     /* The flags stay as they were on entry. */
@@ -1115,15 +1176,15 @@ static ExitCountdownResult tick_second_exit_countdown(Rec_tick_timer_object *obj
 
 /* Entry battle_tickExitCountdownToState1C_8038DB0: thin adapter around the first countdown. */
 Next battle_tickExitCountdownToState1C_8038DB0(void) {
-    tick_exit_countdown(G(Rec_tick_timer_object, R5));
+    tick_exit_countdown(G(ExitTransition, R5));
     RETURN_TO_CALLER();
 }
 
 /* Entry loc_8038DC8: its push and pop of lr are balanced inside the code, so the
  * return is an ordinary return to the caller. */
 Next loc_8038DC8(void) {
-    ExitCountdownResult result = tick_second_exit_countdown(G(Rec_tick_timer_object, R5), R0, R2, ZERO_FLAG(),
-                                                            NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG());
+    ExitCountdownResult result = tick_second_exit_countdown(G(ExitTransition, R5), R0, R2, ZERO_FLAG(), NEGATIVE_FLAG(),
+                                                            CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.value;
     R2 = result.emotion_flags;
     SET_FLAGS_NZ(result.nz_source);
@@ -1148,12 +1209,12 @@ enum {
  * load the two GFX animation scripts, restart the timer and move to the next state.
  * The leftover values stay as they came in while counting; once the cue fires they
  * become the ones the animation load leaves behind. */
-static u32 tick_delayed_sound_and_anims(Rec_tick_delayed_sound_and_anims_obj *obj, u32 sound_param, u32 loaded_second,
-                                        Rec_load_gfx_anim_script *first_anim, Rec_load_gfx_anim_script *second_anim) {
+u32 tick_delayed_sound_and_anims(ExitTransition *obj, u32 sound_param, u32 loaded_second,
+                                 Rec_load_gfx_anim_script *first_anim, Rec_load_gfx_anim_script *second_anim) {
     u32 leftovers = sound_param;
 
     /* Still counting down: nothing else happens this frame. */
-    if (--obj->unk_04 != 0) {
+    if (--obj->Timer != 0) {
         return leftovers;
     }
 
@@ -1162,8 +1223,8 @@ static u32 tick_delayed_sound_and_anims(Rec_tick_delayed_sound_and_anims_obj *ob
     load_gfx_anim(second_anim);
 
     /* Arm the next stage. */
-    obj->unk_04 = CUE_TIMER_RESTART;
-    obj->unk_02 = CUE_STATE_NEXT;
+    obj->Timer = CUE_TIMER_RESTART;
+    obj->Step = CUE_STATE_NEXT;
 
     leftovers = loaded_second;
     return leftovers;
@@ -1171,9 +1232,9 @@ static u32 tick_delayed_sound_and_anims(Rec_tick_delayed_sound_and_anims_obj *ob
 
 /* object_delayedSoundAndAnims: r5 = object, r2 = passed through to PlaySoundEffect. */
 Next object_delayedSoundAndAnims(void) {
-    u32 leftovers = tick_delayed_sound_and_anims(G(Rec_tick_delayed_sound_and_anims_obj, R5), R2, R9,
-                                                 G(Rec_load_gfx_anim_script, A_byte_803891C),
-                                                 G(Rec_load_gfx_anim_script, A_byte_80389AC));
+    u32 leftovers =
+        tick_delayed_sound_and_anims(G(ExitTransition, R5), R2, R9, G(Rec_load_gfx_anim_script, A_byte_803891C),
+                                     G(Rec_load_gfx_anim_script, A_byte_80389AC));
     R2 = leftovers;
     RETURN_TO_CALLER();
 }
@@ -1202,9 +1263,9 @@ enum {
 /* Count the transition's wait timer down by one frame. When it reaches zero, load the two battle GFX
  * animations, reset the scene records, set up the emotion entries, and move to the next state with the
  * timer reloaded. */
-static void tick_gfx_timer(Rec_tick_gfx_timer_obj *obj, Rec_load_gfx_anim_script *first_script,
-                           Rec_load_gfx_anim_script *second_script) {
-    if (--obj->unk_04 != 0) {
+void tick_gfx_timer(ExitTransition *obj, Rec_load_gfx_anim_script *first_script,
+                    Rec_load_gfx_anim_script *second_script) {
+    if (--obj->Timer != 0) {
         return;
     }
 
@@ -1213,12 +1274,12 @@ static void tick_gfx_timer(Rec_tick_gfx_timer_obj *obj, Rec_load_gfx_anim_script
     call_battle_resetEStructRecords_8046664_sub_8038E14();
     call_battle_initEmotionEntriesType3A();
 
-    obj->unk_02 = STATE_AFTER_WAIT_battle_exitTransitionLoadGfxAnimsAfterWait_8038E14;
-    obj->unk_04 = NEXT_WAIT_FRAMES;
+    obj->Step = STATE_AFTER_WAIT_battle_exitTransitionLoadGfxAnimsAfterWait_8038E14;
+    obj->Timer = NEXT_WAIT_FRAMES;
 }
 
 Next battle_exitTransitionLoadGfxAnimsAfterWait_8038E14(void) {
-    tick_gfx_timer(G(Rec_tick_gfx_timer_obj, R5), G(Rec_load_gfx_anim_script, A_byte_80387FC),
+    tick_gfx_timer(G(ExitTransition, R5), G(Rec_load_gfx_anim_script, A_byte_80387FC),
                    G(Rec_load_gfx_anim_script, A_byte_803888C));
     RETURN_TO_CALLER();
 }
@@ -1231,7 +1292,7 @@ enum {
 
 /* Battle exit transition step: counts down the 16-bit timer. When it reaches zero,
  * reloads it and sets the transition's state byte to the next exit step. */
-static void tick_countdown_timer(S2008450 *obj) {
+void tick_countdown_timer_battle_tickExitTimerThenSetState2C_8038E48(S2008450 *obj) {
     /* S2008450 does not name the timer halfword; Joypad's LowSensitivityHeld
      * lies at the same offset and width, and is used only to reach it. */
     Joypad *timer_view = (Joypad *)obj;
@@ -1245,7 +1306,7 @@ static void tick_countdown_timer(S2008450 *obj) {
 
 /* battle_tickExitTimerThenSetState2C_8038E48(r5 = object) */
 Next battle_tickExitTimerThenSetState2C_8038E48(void) {
-    tick_countdown_timer(G(S2008450, R5));
+    tick_countdown_timer_battle_tickExitTimerThenSetState2C_8038E48(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1259,21 +1320,21 @@ enum { EMOTION_WINDOW_TIMER_RELOAD = 0x2D, EMOTION_WINDOW_STATE_AFTER_SETUP = 0x
 
 /* last_value and pair_result receive what the entry setup produces; they are
  * left as they were while the timer is still running. */
-static void emotion_window_tick(Rec_emotion_window_tick_window *window, u32 *last_value, u32 *pair_result) {
-    if (--window->unk_04 != 0) {
+void emotion_window_tick(ExitTransition *window, u32 *last_value, u32 *pair_result) {
+    if (--window->Timer != 0) {
         return;
     }
 
     *last_value = 0;
     *pair_result = init_emotion_window_pairs(last_value);
-    window->unk_04 = EMOTION_WINDOW_TIMER_RELOAD;
-    window->unk_02 = EMOTION_WINDOW_STATE_AFTER_SETUP;
+    window->Timer = EMOTION_WINDOW_TIMER_RELOAD;
+    window->Step = EMOTION_WINDOW_STATE_AFTER_SETUP;
 }
 
 Next battle_emotionWindowSetupOnTimer_8038E5C(void) {
     u32 last_value = R2;
     u32 pair_result = R3;
-    emotion_window_tick(G(Rec_emotion_window_tick_window, R5), &last_value, &pair_result);
+    emotion_window_tick(G(ExitTransition, R5), &last_value, &pair_result);
     R2 = last_value;
     RETURN_TO_CALLER();
 }
@@ -1285,22 +1346,15 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum { EXIT_STATE_GFX_LOADED = 0x34, EXIT_TIMER_RESTART_FRAMES = 6, SFX_EXIT_GFX_LOADED = 0xD7 };
 
-/* Values that loading a GFX anim script leaves behind for the caller;
- * the first one is also handed on to the sound effect request. */
-typedef struct {
-    u32 sound_param;
-    u32 unk_value;
-} LoadLeftovers;
-
 /* Exit transition step: counts the timer down by one frame. When it reaches
  * zero, copies the background tile block, loads the two GFX anim scripts,
  * moves to the next state, restarts the timer and plays a sound effect.
  * The record has the Joypad layout: LowSensitivityHeld serves as the timer and
  * the low byte of Pressed as the state.
  * Returns the leftover values: unchanged while the timer is still running. */
-static LoadLeftovers tick_gfx_anim_timer(Joypad *exit_record, Rec_load_gfx_anim_script *first_script,
-                                         Rec_load_gfx_anim_script *second_script, LoadLeftovers unchanged,
-                                         LoadLeftovers after_load) {
+LoadLeftovers tick_gfx_anim_timer(Joypad *exit_record, Rec_load_gfx_anim_script *first_script,
+                                  Rec_load_gfx_anim_script *second_script, LoadLeftovers unchanged,
+                                  LoadLeftovers after_load) {
     if (--exit_record->LowSensitivityHeld != 0) {
         return unchanged;
     }
@@ -1346,8 +1400,8 @@ enum {
  * render-info counter decrement.
  * The block uses the Joypad layout: LowSensitivityHeld serves as the frame
  * countdown, and the low byte of Pressed as the state byte. */
-static u32 comm_error_gfx_reload_tick(Joypad *block, Rec_load_gfx_anim_script *first_script,
-                                      Rec_load_gfx_anim_script *second_script, u32 leftover, u32 reload_leftover) {
+u32 comm_error_gfx_reload_tick(Joypad *block, Rec_load_gfx_anim_script *first_script,
+                               Rec_load_gfx_anim_script *second_script, u32 leftover, u32 reload_leftover) {
     u32 result;
 
     if (--block->LowSensitivityHeld == 0) {
@@ -1397,11 +1451,11 @@ enum {
 /* Counts down the start-screen timer. When any button is pressed, starts the screen fade
  * and moves the object to its fade-out state. Then runs the per-frame background and
  * render-info updates. */
-static void wait_for_any_key_start_fade(Rec_wait_for_any_key_start_fade_obj *obj) {
+void wait_for_any_key_start_fade(ExitTransition *obj) {
     /* Count the timer down, stopping at zero. */
-    u16 timer = obj->unk_04;
+    u16 timer = obj->Timer;
     if (timer != 0) {
-        obj->unk_04 = timer - 1;
+        obj->Timer = timer - 1;
     }
 
     /* Any button press starts the fade-out. */
@@ -1418,7 +1472,7 @@ static void wait_for_any_key_start_fade(Rec_wait_for_any_key_start_fade_obj *obj
 /* t3_waitForAnyKeyStartFade: r5 = object */
 Next t3_waitForAnyKeyStartFade(void) {
     u32 saved_r5 = R5;
-    wait_for_any_key_start_fade(G(Rec_wait_for_any_key_start_fade_obj, R5));
+    wait_for_any_key_start_fade(G(ExitTransition, R5));
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }
@@ -5975,25 +6029,105 @@ Next menu_tickScrollListInput_803A5F4(void) {
 }
 
 /* ── battle_runStateHandler_803A690 ── */
-/* battle_runStateHandler_803A690: scene-state dispatcher. Reads a selector byte from the state struct
- * at r5 + 1 and calls the matching handler from the table at off_803A6A4.
- * The table is indexed by the raw byte value, not by byte * 4. */
+void battle_initSceneAndAssetsState(SubMenu *scene, u32 caller_value, u32 text_param);
+void battle_setup_after_fade(u32 network_context, BattleObject *battle_object);
+void update_object_use_state(SubMenu *module_state);
+void chip_select_frame_update(Rec_chip_select_cursor_move_menu *menu, u32 sound_param, u32 script_param);
+void battle_startTransitionStep_body(SubMenu *module_state);
+void run_battle_menu_init(SubMenu *record);
+void start_battle_init(BattleObject *battle_object);
+Joypad *battle_initStateAndModule_impl(Joypad *state);
+void reset_and_init_module(BattleObject *module);
+void battle_moduleSetStep28IfFlagClear(BattleObject *module);
+void update_guest_library_frame(ChipSelectMenu *menu, u32 sound_param, u32 chatbox_value, u32 script_extra_arg);
+void battle_start_fade_in(SubMenu *module_state);
+void record_result_and_init_module(SubMenu *module_state);
+void chatbox_wait_and_fade(SubMenu *chatbox);
+void battle_condInitModule_body(Joypad *object);
+void battle_waitFadeThenInit_typed(Rec_battle_waitFadeThenInit_typed_state *state);
 
-/* Calls the handler at `handler` with r0 = handler address, r1 = selector. */
-static void call_guest_handler(
-    u32 handler, u32 selector) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(handler);
+/* Selectors of off_803A6A4 (a byte offset; the ROM words, in order: 0x0803a6e5, 0x0803a79b, 0x0803a9cd, 0x0803a9e7, 0x0803ac03, 0x0803ac2d, 0x0803ac57, 0x0803ac79, 0x0803aca3, 0x0803acb3, 0x0803acc7, 0x0803aee7, 0x0803af1d, 0x0803af47, 0x0803af71, 0x0803af91). */
+enum {
+    RUN_BATTLE_INIT_SCENE_AND_ASSETS_STATE = 0,
+    RUN_SUBMENU_UPDATE_FADE_WAIT_STATE = 4,
+    RUN_BATTLE_TICK_USE_COUNTER_AND_RUN_MODULE_INIT = 8,
+    RUN_SUBMENU_CHIP_SELECT_FRAME_UPDATE = 12,
+    RUN_BATTLE_START_TRANSITION_STEP = 16,
+    RUN_SUBMENU_SET_STATE_AFTER_FADE = 20,
+    RUN_BATTLE_START_INIT = 24,
+    RUN_BATTLE_INIT_STATE_AND_MODULE = 28,
+    RUN_SUBMENU_SET_STATE24_AND_CALL803_A820 = 32,
+    RUN_BATTLE_MODULE_SET_STEP28_IF_FLAG_CLEAR = 36,
+    RUN_SUBMENU_GUEST_LIBRARY_FRAME_UPDATE = 40,
+    RUN_BATTLE_START_FADE_IN = 44,
+    RUN_BATTLE_WAIT_FADE_THEN_SET_STATE = 48,
+    RUN_BATTLE_CHATBOX_WAIT_AND_FADE = 52,
+    RUN_BATTLE_COND_INIT_MODULE = 56,
+    RUN_BATTLE_WAIT_FADE_THEN_INIT = 60,
+};
+
+/* Run the handler of the current scene state. JumpOffset01 is a byte offset into the handler table. The values after
+ * the scene are words that the sound, text and network script requests of some handlers carry. */
+void dispatch_scene_handler(SubMenu *scene, u32 sound_param, u32 network_context, u32 script_param) {
+    switch (scene->JumpOffset01) {
+    case RUN_BATTLE_INIT_SCENE_AND_ASSETS_STATE:
+        battle_initSceneAndAssetsState(scene, network_context, script_param);
+        break;
+    case RUN_SUBMENU_UPDATE_FADE_WAIT_STATE:
+        battle_setup_after_fade(network_context, (BattleObject *)scene);
+        break;
+    case RUN_BATTLE_TICK_USE_COUNTER_AND_RUN_MODULE_INIT:
+        update_object_use_state(scene);
+        break;
+    case RUN_SUBMENU_CHIP_SELECT_FRAME_UPDATE:
+        chip_select_frame_update((Rec_chip_select_cursor_move_menu *)scene, sound_param, script_param);
+        break;
+    case RUN_BATTLE_START_TRANSITION_STEP:
+        battle_startTransitionStep_body(scene);
+        break;
+    case RUN_SUBMENU_SET_STATE_AFTER_FADE:
+        run_battle_menu_init(scene);
+        break;
+    case RUN_BATTLE_START_INIT:
+        start_battle_init((BattleObject *)scene);
+        break;
+    case RUN_BATTLE_INIT_STATE_AND_MODULE:
+        battle_initStateAndModule_impl((Joypad *)scene);
+        break;
+    case RUN_SUBMENU_SET_STATE24_AND_CALL803_A820:
+        reset_and_init_module((BattleObject *)scene);
+        break;
+    case RUN_BATTLE_MODULE_SET_STEP28_IF_FLAG_CLEAR:
+        battle_moduleSetStep28IfFlagClear((BattleObject *)scene);
+        break;
+    case RUN_SUBMENU_GUEST_LIBRARY_FRAME_UPDATE:
+        update_guest_library_frame((ChipSelectMenu *)scene, sound_param, network_context, script_param);
+        break;
+    case RUN_BATTLE_START_FADE_IN:
+        battle_start_fade_in(scene);
+        break;
+    case RUN_BATTLE_WAIT_FADE_THEN_SET_STATE:
+        record_result_and_init_module(scene);
+        break;
+    case RUN_BATTLE_CHATBOX_WAIT_AND_FADE:
+        chatbox_wait_and_fade(scene);
+        break;
+    case RUN_BATTLE_COND_INIT_MODULE:
+        battle_condInitModule_body((Joypad *)scene);
+        break;
+    case RUN_BATTLE_WAIT_FADE_THEN_INIT:
+        battle_waitFadeThenInit_typed((Rec_battle_waitFadeThenInit_typed_state *)scene);
+        break;
+    default: /* past the handler table */
+        break;
+    }
 }
 
-void dispatch_scene_handler(Rec_dispatch_scene_handler_state *state) {
-    u8 selector = state->unk_01;
-    u32 handler = off_803A6A4[selector / sizeof(*off_803A6A4)];
-    call_guest_handler(handler, selector);
-}
-
-/* battle_runStateHandler_803A690(r5 = state) -> returns to the caller with the handler's registers left as they are */
+/* battle_runStateHandler_803A690(r5 = the object) */
 Next battle_runStateHandler_803A690(void) {
-    dispatch_scene_handler(G(Rec_dispatch_scene_handler_state, R5));
+    u32 saved_r5 = R5, saved_r7 = R7;
+    dispatch_scene_handler(G(SubMenu, R5), R2, R4, R8);
+    R5 = saved_r5, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -6058,7 +6192,7 @@ typedef struct {
 /* Initialise the battle scene: reset the render and LCD state, load the overlay
  * palette and background tiles, clear the scene flags and start the sprite
  * animations. */
-static void battle_initSceneAndAssetsState(SubMenu *scene, u32 caller_value, u32 text_param) {
+void battle_initSceneAndAssetsState(SubMenu *scene, u32 caller_value, u32 text_param) {
     u32 scene_address = (uintptr_t)scene;
     CallerRegs_sub_803A752 tile_block_context = {caller_value, scene_address};
 
@@ -6266,7 +6400,7 @@ enum {
  * the network chatbox script, set the object's use counter and advance its
  * state byte. Then always run battle module init.
  * submenu_updateFadeWaitState_803A79A */
-static void battle_setup_after_fade(u32 network_context, BattleObject *battle_object) {
+void battle_setup_after_fade(u32 network_context, BattleObject *battle_object) {
     if (!call_IsScreenFadeActive_sub_803A79A()) {
         call_chatbox_dispatchNetworkScript_803BB2C_sub_803A79A(FADE_DONE_NETWORK_TEXT_SCRIPT, network_context);
         call_battleObject_setUseCounter_803BB7C_sub_803A79A(FADE_DONE_USE_COUNTER, battle_object);
@@ -6744,7 +6878,7 @@ typedef struct {
 
 /* Unless the chatbox hold flag is set, consume one use and mark the module state if none was left.
  * Then always run battle module init. */
-static void update_object_use_state(SubMenu *module_state) {
+void update_object_use_state(SubMenu *module_state) {
     UseCounterRecord *record = (UseCounterRecord *)module_state;
 
     if (call_chatbox_mask_eFlags2009F38_sub_803A9CC(CHATBOX_FLAG_HOLD_USE_COUNTER)) {
@@ -6785,7 +6919,7 @@ enum {
 /* submenu_chipSelectFrameUpdate (0803A9E6): move the cursor, run the handler the move
  * selected (if any), then set up the scene display and redraw the overlay frame tiles.
  * All of these work on the same chip-select menu memory. */
-static void chip_select_frame_update(Rec_chip_select_cursor_move_menu *menu, u32 sound_param, u32 script_param) {
+void chip_select_frame_update(Rec_chip_select_cursor_move_menu *menu, u32 sound_param, u32 script_param) {
     u32 action = chip_select_cursor_move(0, sound_param, menu);
 
     if (action != 0) {
@@ -7445,7 +7579,7 @@ enum {
 /* battle_startTransitionStep (0803AC02): if the chatbox mask flag is clear, either start
  * the battle-start screen fade (chatbox idle) or record that the chatbox is busy. Then run
  * the battle module init step. */
-static void battle_startTransitionStep_body(SubMenu *module_state) {
+void battle_startTransitionStep_body(SubMenu *module_state) {
     if (call_chatbox_mask_eFlags2009F38_battle_startTransitionStep(CHATBOX_HOLD_FLAG)) {
         if (call_chatbox_GetState_8045F4C_battle_startTransitionStep() != 0) {
             module_state->JumpOffset01 = TRANSITION_STEP_CHATBOX_BUSY;
@@ -7489,14 +7623,14 @@ u32 battle_module_init(SubMenu *module_state);
 enum { MENU_STATE_RESULT_FLAG_CLEAR = 4, MENU_STATE_RESULT_FLAG_SET = 8 };
 
 /* Pick the submenu's next state from the result flag and clear the byte after it. */
-static void write_menu_result(Rec_write_menu_result_record *record, bool result_flag_set) {
-    record->unk_00 = result_flag_set ? MENU_STATE_RESULT_FLAG_SET : MENU_STATE_RESULT_FLAG_CLEAR;
-    record->unk_01 = 0;
+static void write_menu_result(SubMenu *record, bool result_flag_set) {
+    record->idx_00 = result_flag_set ? MENU_STATE_RESULT_FLAG_SET : MENU_STATE_RESULT_FLAG_CLEAR;
+    record->JumpOffset01 = 0;
 }
 
 /* Fade check, then (if the check passes) reload the record's lists and set its
  * result state. The battle module init runs with the record on every path. */
-static void run_battle_menu_init(Rec_write_menu_result_record *record) {
+void run_battle_menu_init(SubMenu *record) {
     if (!call_IsScreenFadeActive_sub_803AC2C()) {
         refresh_record_lists((ListRecord *)record);
         bool result_flag_set = !call_submenu_readResultFlagByte_803C3E0_sub_803AC2C();
@@ -7508,7 +7642,7 @@ static void run_battle_menu_init(Rec_write_menu_result_record *record) {
 /* submenu_setStateAfterFade_803AC2C(r5 = record, r10 = toolkit) */
 Next submenu_setStateAfterFade_803AC2C(void) {
     u32 record = R5;
-    run_battle_menu_init(G(Rec_write_menu_result_record, record));
+    run_battle_menu_init(G(SubMenu, record));
     R5 = record;
     RETURN_TO_CALLER();
 }
@@ -7542,7 +7676,7 @@ enum {
 
 /* battle_startInit (0803AC56): unless the chatbox flag is set, record the launch context
  * (chosen by the chatbox state) in the battle struct. Then always initialize the battle module. */
-static void start_battle_init(BattleObject *battle_object) {
+void start_battle_init(BattleObject *battle_object) {
     if (call_chatbox_mask_eFlags2009F38_battle_startInit(CHATBOX_FLAG_KEEP_LAUNCH_CONTEXT)) {
         if (call_chatbox_GetState_8045F4C_battle_startInit() == 0) {
             battle_object->Index = LAUNCH_CONTEXT_NORMAL;
@@ -7615,7 +7749,7 @@ enum {
  * the battle state block (clear byte 0x13, reclaim the free-list tail, store
  * the entry count, set the state byte), then always initialise the battle
  * module. Returns the state block pointer. */
-static Joypad *battle_initStateAndModule_impl(Joypad *state) {
+Joypad *battle_initStateAndModule_impl(Joypad *state) {
     /* The wrapper returns true when the flag is clear. */
     if (call_chatbox_mask_eFlags2009F38_battle_initStateAndModule(RESET_CHATBOX_FLAG)) {
         state->LowSensitivityTimer = 0;
@@ -7656,7 +7790,7 @@ enum {
 
 /* Reset the module's current state, select its battle init state, then run its init.
  * The results of the init are left in place for the caller. */
-static void reset_and_init_module(BattleObject *module) {
+void reset_and_init_module(BattleObject *module) {
     module->CurState = CUR_STATE_INITIALIZE;
     module->Index = MODULE_STATE_BATTLE_INIT;
     call_battle_moduleInit_803A820_sub_803ACA2((uintptr_t)module);
@@ -7696,7 +7830,7 @@ enum {
  * (the step byte is the object's Index). Then run battle_moduleInit either way.
  * The final flags are the ones left by battle_moduleInit, which the wrapper
  * call leaves in place. */
-static void battle_moduleSetStep28IfFlagClear(BattleObject *module) {
+void battle_moduleSetStep28IfFlagClear(BattleObject *module) {
     /* The wrapper returns true when the flag is clear. */
     if (call_chatbox_mask_eFlags2009F38_battle_moduleSetStep28IfFlagClear_803ACB2(CHATBOX_KEEP_STEP_FLAG)) {
         module->Index = MODULE_STEP_FLAG_CLEAR;
@@ -7761,7 +7895,7 @@ static void run_chip_select_action(u32 action, ChipSelectMenu *menu, u32 sound_p
 
 /* Per-frame update of the guest library screen: move the cursor, run the chosen
  * action if the cursor reports one, then refresh the overlay frame tiles. */
-static void update_guest_library_frame(ChipSelectMenu *menu, u32 sound_param, u32 chatbox_value, u32 script_extra_arg) {
+void update_guest_library_frame(ChipSelectMenu *menu, u32 sound_param, u32 chatbox_value, u32 script_extra_arg) {
     u32 action =
         chip_select_cursor_move(GUEST_LIBRARY_CURSOR_LAYOUT, sound_param, (Rec_chip_select_cursor_move_menu *)menu);
     if (action != 0) {
@@ -8378,7 +8512,7 @@ enum {
 
 /* Battle fade-in step: unless the chatbox flag blocks it, pick the next fade
  * state (starting the screen fade if needed), then run the battle module init. */
-static void battle_start_fade_in(SubMenu *module_state) {
+void battle_start_fade_in(SubMenu *module_state) {
     /* The wrapper is true when the flag is clear. */
     if (call_chatbox_mask_eFlags2009F38_battle_startFadeIn(CHATBOX_FADE_BLOCK_FLAG)) {
         if (module_state->JumpOffset03 == FADE_MODE_INSTANT) {
@@ -8419,7 +8553,7 @@ u32 battle_module_init(SubMenu *module_state);
 /* Once the screen fade is done, reload the record's lists, record the battle
  * result in it and start the battle module. While a fade is still running, the
  * record is left alone and only the module init is called. */
-static void record_result_and_init_module(SubMenu *module_state) {
+void record_result_and_init_module(SubMenu *module_state) {
     if (screen_fade_active_flag() != 1) {
         refresh_record_lists((ListRecord *)module_state);
 
@@ -8478,7 +8612,7 @@ enum {
  * phase byte at +1 (the active-chatbox step if the chatbox state is nonzero, else start a
  * screen fade and set the fade step).
  * Always finishes by calling battle_moduleInit_803A820 with the chatbox pointer. */
-static void chatbox_wait_and_fade(SubMenu *chatbox) {
+void chatbox_wait_and_fade(SubMenu *chatbox) {
     /* Z set means the wait flag is clear, so the chatbox may proceed. */
     if (call_chatbox_mask_eFlags2009F38(CHATBOX_WAIT_FLAG_battle_chatboxWaitAndFade)) {
         if (call_chatbox_GetState_8045F4C() != 0) {
@@ -8539,7 +8673,7 @@ enum {
  * byte at +0x13, reclaim the chatbox free-list tail, and set the byte at +1 of
  * the object the reclaim returns. Then always run battle_moduleInit on that
  * object. */
-static void battle_condInitModule_body(Joypad *object) {
+void battle_condInitModule_body(Joypad *object) {
     if (call_chatbox_mask_eFlags2009F38_battle_condInitModule(CHATBOX_SKIP_RESET_FLAG)) {
         object->LowSensitivityTimer = 0;
         object = (Joypad *)call_chatbox_reclaimFreeListTail_803C0BE(TAIL_COUNT_INDEX, TAIL_LIST_OFFSET, (u8 *)object);
@@ -8584,12 +8718,8 @@ static inline void call_sub_803C3D8(void) {
 
 /* battle_waitFadeThenInit: once the screen fade has finished, record whether a battle
  * result is pending, reset the battle phase to init, build the init tables and write
- * the save info block, then run module init. Module init runs on every call.
- * The values after the state are handed on to the save-info write, whose outcome is
- * stored in save_result only when it runs. */
-static void battle_waitFadeThenInit_typed(Rec_battle_waitFadeThenInit_typed_state *state, u32 incoming_scratch,
-                                          u32 incoming_saved, u32 carried_first, u32 carried_second, u32 carried_third,
-                                          u32 carried_fourth, struct SaveVerifyResult *save_result) {
+ * the save info block, then run module init. Module init runs on every call. */
+void battle_waitFadeThenInit_typed(Rec_battle_waitFadeThenInit_typed_state *state) {
     if (screen_fade_active_flag() != 1) {
         /* Result pending flag: 1 if the result-flag byte is non-zero, else 0. */
         u8 result_pending = 0;
@@ -8601,9 +8731,7 @@ static void battle_waitFadeThenInit_typed(Rec_battle_waitFadeThenInit_typed_stat
         call_sub_803C40C_battle_waitFadeThenInit();
         call_battle_copyInitTablesToWorkBuffer_803C3E8();
         call_sub_803C3D8();
-        /* the 1 and 0 are what the fade check leaves behind for the save-info write */
-        *save_result = save_info_and_verify(1, incoming_scratch, 0, incoming_saved, carried_first, carried_second,
-                                            carried_third, carried_fourth);
+        save_info_and_verify(1, 0, 0, 0, 0, 0, 0, 0);
 
         state->unk_00 = BATTLE_PHASE_INIT;
         state->unk_01 = 0; /* phase step */
@@ -8612,13 +8740,11 @@ static void battle_waitFadeThenInit_typed(Rec_battle_waitFadeThenInit_typed_stat
 }
 
 Next battle_waitFadeThenInit(void) {
-    u32 saved_r5 = R5;
-    struct SaveVerifyResult save = {.r8 = R8, .r9 = R9, .r12 = R12};
-    u32 caller_value = R7;
-    battle_waitFadeThenInit_typed(G(Rec_battle_waitFadeThenInit_typed_state, R5), R2, R7, R8, R9, R11, R12, &save);
-    R7 = caller_value, R8 = save.r8, R9 = save.r9;
-    R12 = save.r12;
-    R5 = saved_r5;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r11 = R11,
+        saved_r12 = R12;
+    battle_waitFadeThenInit_typed(G(Rec_battle_waitFadeThenInit_typed_state, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, R8 = saved_r8, R9 = saved_r9, R11 = saved_r11,
+    R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 
@@ -19735,7 +19861,7 @@ typedef struct {
     u32 status;
     u32 slot;
     u32 rowStride;
-} LinkCheckResult;
+} LinkTableCheckResult;
 
 static u16 read_link_half(const u16 *cursor, u32 offset) {
     return *(const u16 *)((const u8 *)cursor + offset);
@@ -19756,14 +19882,14 @@ static const u16 *find_player_column(u16 *table) {
 }
 
 /* Record the failed check as the link result. */
-static LinkCheckResult reject_link_state(u32 slot, u32 stride) {
+static LinkTableCheckResult reject_link_state(u32 slot, u32 stride) {
     store_link_result(LINK_RESULT_CHECK_FAILED);
-    return (LinkCheckResult){CHECK_FAILED_e_checkLinkStateTable, slot, stride};
+    return (LinkTableCheckResult){CHECK_FAILED_e_checkLinkStateTable, slot, stride};
 }
 
 /* Validate every enabled slot's table entries, then take over the other player's words. */
-static LinkCheckResult check_link_slots(u16 *cursor, u16 *table, LinkState *state, u32 count, u32 offset, u32 stride,
-                                        u32 rowSize, const u8 *submenu) {
+static LinkTableCheckResult check_link_slots(u16 *cursor, u16 *table, LinkState *state, u32 count, u32 offset,
+                                             u32 stride, u32 rowSize, const u8 *submenu) {
     u32 slot = 0;
     bool reset = false;
 
@@ -19833,12 +19959,12 @@ static LinkCheckResult check_link_slots(u16 *cursor, u16 *table, LinkState *stat
     fields->PendingValue = 0;
 
     store_jump_offset(PASSED_JUMP_OFFSET);
-    return (LinkCheckResult){CHECK_PASSED_e_checkLinkStateTable, slot, rowSize};
+    return (LinkTableCheckResult){CHECK_PASSED_e_checkLinkStateTable, slot, rowSize};
 }
 
 /* Check the link table once exactly two link timers are enabled.
  * A failure before the table walk reports the slot value it was given. */
-LinkCheckResult check_link_state_table(u32 reportedSlot, const u8 *submenu) {
+LinkTableCheckResult check_link_state_table(u32 reportedSlot, const u8 *submenu) {
     u32 count = ((LinkTableFields *)&eLinkState)->SlotCount;
     u32 enabled = 0;
     u32 slot = 0;
@@ -19864,7 +19990,7 @@ LinkCheckResult check_link_state_table(u32 reportedSlot, const u8 *submenu) {
 
 Next e_checkLinkStateTable(void) {
     u32 savedA = R4, savedB = R5, savedC = R6, savedD = R7;
-    LinkCheckResult check = check_link_state_table(R2, G(u8, A_sSubmenu));
+    LinkTableCheckResult check = check_link_state_table(R2, G(u8, A_sSubmenu));
     R0 = check.status;
     R2 = check.slot;
     R3 = check.rowStride;
@@ -19878,8 +20004,8 @@ Next e_checkLinkStateTable(void) {
  * from the locals at SP, discards them and pops the saved registers with RETURN_POP_FRAME;
  * a typed C function has no access to that frame. */
 Next loc_803ED90(void) {
-    LinkCheckResult check = check_link_slots(G(u16, R4), G(u16, R5), G(LinkState, R6), R7, R1, R3,
-                                             LD32(SP + ROW_SIZE_LOCAL_OFFSET), G(u8, A_sSubmenu));
+    LinkTableCheckResult check = check_link_slots(G(u16, R4), G(u16, R5), G(LinkState, R6), R7, R1, R3,
+                                                  LD32(SP + ROW_SIZE_LOCAL_OFFSET), G(u8, A_sSubmenu));
     SP += FRAME_LOCALS_SIZE;
     R0 = check.status;
     R1 = check.status == CHECK_PASSED_e_checkLinkStateTable ? DATA_WORD_ROW * LINK_ROW_SIZE
@@ -22619,7 +22745,7 @@ enum {
 
 /* Clear the state buffer at eS200F348, then set the main jumptable index so
  * the game dispatches to cb_dispatchS200F348State_803FB3C. */
-static void trigger_s200f348_state(void) {
+void trigger_s200f348_state(void) {
     call_ZeroFillByWord_sub_803FB28(A_eS200F348, sizeof(eS200F348));
     *eToolkit.MainJumptableIndexPtr = MAIN_JUMPTABLE_S200F348_DISPATCH;
 }

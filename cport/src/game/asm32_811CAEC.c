@@ -4042,8 +4042,8 @@ enum { STATE_INIT_ROSTER_ENTRY = 0, STATE_UPDATE_ROSTER_ICON = 4, STATE_MAKE_UNS
 /* Run the weather-compensation handler for the object's current state.
  * The init and update states report their two post-update values; the
  * unscalable state does not write them. */
-static void dispatch_weather_comp_handler(BattleObject *obj, BattleObject *weather_state, u32 *first_update_value,
-                                          u32 *second_update_value) {
+void dispatch_weather_comp_handler(BattleObject *obj, BattleObject *weather_state, u32 *first_update_value,
+                                   u32 *second_update_value) {
     u32 state = obj->CurState;
 
     switch (state) {
@@ -4407,8 +4407,8 @@ enum { STATE_INIT_SPRITE = 0, STATE_UPDATE_SPRITE = 4, STATE_CLEAR_SCALE = 8 };
 /* Runs the Beast-out sprite handler for the object's current state:
  * initialise the sprite, update it each frame, or clear its scaling. The two sprite states
  * hand back the palette record address and last sub-frame of their sprite update. */
-static void dispatch_object_state(Rec_dispatch_object_state_object *object, u32 *palette_record, u32 *last_value) {
-    u32 state = object->unk_08;
+void dispatch_object_state_battle_dispatchObjectState_811E024(S2008450 *object, u32 *palette_record, u32 *last_value) {
+    u32 state = object->CurState;
     SpriteUpdateResult update;
 
     switch (state) {
@@ -4432,7 +4432,7 @@ static void dispatch_object_state(Rec_dispatch_object_state_object *object, u32 
 Next battle_dispatchObjectState_811E024(void) {
     u32 caller_lr = LR;
     R6 = A_eStruct2001010; /* code below the handlers still finds the shared struct here */
-    dispatch_object_state(G(Rec_dispatch_object_state_object, R5), &R2, &R3);
+    dispatch_object_state_battle_dispatchObjectState_811E024(G(S2008450, R5), &R2, &R3);
     LR = caller_lr;
     RETURN_TO_CALLER();
 }
@@ -4705,9 +4705,8 @@ enum { AI_STATE_INIT = 0, AI_STATE_UPDATE_SPRITE = 4, AI_STATE_CLEAR_SCALE = 8 }
  * object_addr is the object's address as a number; the returned value is that
  * address, or whatever the sprite update hands back in its place.
  * palette_record and last_sub_frame are what the sprite update of the handler leaves; they stay as they are when there is none. */
-static u32 dispatch_ai_state(Rec_dispatch_ai_state_obj *obj, BattleObject *object_addr, u32 *palette_record,
-                             u32 *last_sub_frame) {
-    u32 state = obj->unk_08;
+u32 dispatch_ai_state(S2008450 *obj, BattleObject *object_addr, u32 *palette_record, u32 *last_sub_frame) {
+    u32 state = obj->CurState;
 
     switch (state) {
     case AI_STATE_INIT:
@@ -4731,7 +4730,7 @@ static u32 dispatch_ai_state(Rec_dispatch_ai_state_obj *obj, BattleObject *objec
 Next battle_aiState_dispatchStateMachine_811E168(void) {
     u32 return_addr = LR;  /* the original saves LR with push {lr} */
     R6 = A_eStruct2001010; /* the handlers expect r6 to point at eStruct2001010 */
-    R5 = dispatch_ai_state(G(Rec_dispatch_ai_state_obj, R5), G(BattleObject, R5), &R2, &R3);
+    R5 = dispatch_ai_state(G(S2008450, R5), G(BattleObject, R5), &R2, &R3);
     LR = return_addr; /* restore the caller's return address (pop {pc}) */
     RETURN_TO_CALLER();
 }
@@ -4949,7 +4948,7 @@ void scenario_effect_clear_scale_step(ObjectHeader *sprite, u32 *offset_or_mask)
 
 /* Per-frame update of a scenario effect.
  * Returns what the sprite update leaves; an ending object only changes the last of it. */
-static SpriteUpdateResult update_scenario_effect(BattleObject *object, SpriteUpdateResult update) {
+SpriteUpdateResult update_scenario_effect(BattleObject *object, SpriteUpdateResult update) {
     Rec_beast_sp_update_owner *owner = (Rec_beast_sp_update_owner *)eScenarioEffectState2000780;
 
     switch (object->CurState) {
@@ -5210,9 +5209,8 @@ enum {
 /* Look up the handler for the object's current state and run it.
  * The state is a byte at offset 8. It is used directly as a byte offset into a
  * table of 32-bit handler addresses, so each entry is 4 bytes apart. */
-static void dispatch_cur_state_action(Rec_dispatch_cur_state_action_battleObject *battleObject, u32 *last_param,
-                                      u32 *last_address) {
-    u8 state = battleObject->unk_08;
+void dispatch_cur_state_action(S2008450 *battleObject, u32 *last_param, u32 *last_address) {
+    u8 state = battleObject->CurState;
     switch (state) {
     case RUN_BATTLE_OBJECT_INIT_CUTSCENE_SPRITE_811E384: {
         SpriteUpdateResult placed = init_cutscene_sprite(
@@ -5240,7 +5238,7 @@ static void dispatch_cur_state_action(Rec_dispatch_cur_state_action_battleObject
 /* battleObject_dispatchCurStateAction_811E360: takes the battle object in r5.
  * Outputs (r2 r3 r5 r10 r11) are whatever the handler leaves behind. */
 Next battleObject_dispatchCurStateAction_811E360(void) {
-    dispatch_cur_state_action(G(Rec_dispatch_cur_state_action_battleObject, R5), &R2, &R3);
+    dispatch_cur_state_action(G(S2008450, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -5400,7 +5398,7 @@ SpriteUpdateResult step_color_fade_in_and_update(ObjectHeader *object);
 enum { MODE_INIT = 0, MODE_UPDATE = 4, MODE_FADE_IN = 8 };
 
 /* Run the handler for the object's mode on the same object and hand back what its sprite update reports. */
-static SpriteUpdateResult run_object_mode_handler(BattleObject *object, SpriteUpdateResult kept) {
+SpriteUpdateResult run_object_mode_handler(BattleObject *object, SpriteUpdateResult kept) {
     u32 mode = object->CurState;
 
     switch (mode) {
@@ -5755,7 +5753,7 @@ enum { SUBSTATE_INIT = 0, SUBSTATE_TICK = 4, SUBSTATE_MAKE_UNSCALABLE = 8 };
 
 /* Run the GUI sprite handler for the object's substate. The init and tick handlers
  * report the palette record and last sub-frame; the third leaves both outputs alone. */
-static void dispatch_gui_sprite_substate(BattleObject *obj, u32 *paletteRecord, u32 *lastSubFrame) {
+void dispatch_gui_sprite_substate(BattleObject *obj, u32 *paletteRecord, u32 *lastSubFrame) {
     u8 substate = obj->CurState;
     SpriteUpdateResult result;
 
@@ -5962,8 +5960,9 @@ enum { SPRITE_INIT_CREATE = 0, SPRITE_INIT_UPDATE = 4, SPRITE_INIT_CLEAR_SCALE =
  * The two sprite-updating handlers report the palette record address and one more
  * left-over value; the scale-clearing handler leaves both outputs to its own callees,
  * so nothing is stored for it. */
-static void run_object_handler(Rec_run_object_handler_object *object, u32 *palette_record, u32 *left_over) {
-    u32 handler_offset = object->unk_08;
+void run_object_handler_battleObject_dispatchSpriteInitByMode_811E61C(S2008450 *object, u32 *palette_record,
+                                                                      u32 *left_over) {
+    u32 handler_offset = object->CurState;
     SpriteUpdateResult outcome;
 
     switch (handler_offset) {
@@ -5989,7 +5988,7 @@ static void run_object_handler(Rec_run_object_handler_object *object, u32 *palet
  * Only the handler's own outputs (r2 r3 r5 r11) remain; r10 stays A_eToolkit. */
 Next battleObject_dispatchSpriteInitByMode_811E61C(void) {
     u32 return_addr = LR;
-    run_object_handler(G(Rec_run_object_handler_object, R5), &R2, &R3);
+    run_object_handler_battleObject_dispatchSpriteInitByMode_811E61C(G(S2008450, R5), &R2, &R3);
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -6143,7 +6142,8 @@ enum { STATE_INIT_SPRITE_e_dispatchByState = 0, STATE_RESET_TO_CENTER = 4, STATE
  * The init and reset handlers report the palette record and the last sub-frame
  * read; the clear-scale handler reports neither, so both outputs are then left
  * as that handler left them. */
-static void dispatch_by_state(BattleObject *object, u32 object_address, u32 *palette_record, u32 *last_sub_frame) {
+void dispatch_by_state_e_dispatchByState(BattleObject *object, u32 object_address, u32 *palette_record,
+                                         u32 *last_sub_frame) {
     u8 state = object->CurState;
     SpriteUpdateResult update;
 
@@ -6170,7 +6170,7 @@ static void dispatch_by_state(BattleObject *object, u32 object_address, u32 *pal
 /* e_dispatchByState: dispatches on the object's state; the handler's results
  * are the function's results. */
 Next e_dispatchByState(void) {
-    dispatch_by_state(G(BattleObject, R5), R5, &R2, &R3);
+    dispatch_by_state_e_dispatchByState(G(BattleObject, R5), R5, &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -6369,7 +6369,7 @@ enum {
     RUN_SPRITE_CLEAR_SCALE_MODE_STEP_811E850 = 8,
 };
 
-static void dispatch_sprite_update(S2008450 *object, u32 *last_param, u32 *last_address) {
+void dispatch_sprite_update(S2008450 *object, u32 *last_param, u32 *last_address) {
     /* The byte at +8 selects one of three handlers in the table. */
     u32 index = object->CurState;
     switch (index) {
@@ -6514,8 +6514,8 @@ enum {
 /* Per-frame update of kind 0x23 sprite object 0x65: run the handler for its current state
  * (init sprite, step and set position, or clear the sprite's scale mode).
  * The palette record and last sub-frame index are stored by the steps that place the sprite. */
-static void update_sprite65(Rec_update_sprite65_object *object, u32 *palette_record, u32 *last_sub_frame) {
-    u32 state = object->unk_08;
+void update_sprite65(S2008450 *object, u32 *palette_record, u32 *last_sub_frame) {
+    u32 state = object->CurState;
     SpriteUpdateResult update;
 
     switch (state) {
@@ -6538,7 +6538,7 @@ static void update_sprite65(Rec_update_sprite65_object *object, u32 *palette_rec
 }
 
 Next object_dispatchKind23Sprite65_811E858(void) {
-    update_sprite65(G(Rec_update_sprite65_object, R5), &R2, &R3);
+    update_sprite65(G(S2008450, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -6696,7 +6696,7 @@ enum {
 
 /* Pick the handler for the object's variant byte and run it.
  * The table is indexed by the raw byte, not scaled by the entry size. */
-static void init_kind23_variant(BattleObject *object, u32 *last_param, u32 *last_address) {
+void init_kind23_variant(BattleObject *object, u32 *last_param, u32 *last_address) {
     u32 variant = object->CurState;
     /* Variant handler table in ROM, indexed by the raw variant byte */
     switch (variant) {
@@ -6851,7 +6851,6 @@ Next sprite_initKind23ClearScale_811E998(void) {
 }
 
 /* ── object_dispatchKind23Sprite67_811E9A0 ── */
-
 /* the handlers of off_811E9B4 (typed functions, called directly) */
 SpriteUpdateResult init_type23_object(ObjectHeader *object, u32 object_address, u32 fallback_sprite);
 SpriteUpdateResult update_digit_mask_at_fixed_pos(u32 initial_flag_value, ObjectHeader *object);
@@ -6866,8 +6865,8 @@ enum {
 
 /* The byte at +8 of the object selects an entry of the handler table.
  * The index is a raw byte offset (ldr r0, [r0, r1]), not a word index. */
-static void dispatch_object_kind23(Rec_dispatch_object_kind23_object *object, u32 *last_param, u32 *last_address) {
-    u32 index = object->unk_08;
+void dispatch_object_kind23(S2008450 *object, u32 *last_param, u32 *last_address) {
+    u32 index = object->CurState;
     switch (index) {
     case RUN_OBJECT_INIT_TYPE23: {
         SpriteUpdateResult update = init_type23_object((ObjectHeader *)object, (uintptr_t)object, index);
@@ -6895,7 +6894,7 @@ static void dispatch_object_kind23(Rec_dispatch_object_kind23_object *object, u3
  * before the handler runs and restored for the return. */
 Next object_dispatchKind23Sprite67_811E9A0(void) {
     u32 return_address = LR;
-    dispatch_object_kind23(G(Rec_dispatch_object_kind23_object, R5), &R2, &R3);
+    dispatch_object_kind23(G(S2008450, R5), &R2, &R3);
     LR = return_address;
     RETURN_TO_CALLER();
 }

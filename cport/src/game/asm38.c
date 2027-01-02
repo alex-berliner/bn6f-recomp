@@ -1715,8 +1715,8 @@ static void draw_script_char(ScriptRender *state, const u32 *glyphTiles, u32 gly
 /* Run the command at the script position. */
 static void run_script_command(ScriptRender *state, const u32 *glyphTiles) {
     const u8 *command = state->script;
-    u32 position = (uintptr_t)command;
-    const u8 *next = NULL; /* where the script goes on, for the commands that only move it */
+    const u8 *position = command; /* where the command's own function ends */
+    const u8 *next = NULL;        /* where the script goes on, for the commands that only move it */
 
     state->left = (uintptr_t)text_script_commands_rom;
     switch (*command) {
@@ -1724,9 +1724,9 @@ static void run_script_command(ScriptRender *state, const u32 *glyphTiles) {
         next = text_skip_command(command);
         break;
     case SCRIPT_END: {
-        TakeOrPadResult end = chatbox_take_pending_or_pad_rows(position, state->tiles, state->running, state->drawn,
-                                                               glyphTiles, state->left, 0);
-        position = end.value;
+        TakeOrPadResult end = chatbox_take_pending_or_pad_rows((uintptr_t)position, state->tiles, state->running,
+                                                               state->drawn, glyphTiles, state->left, 0);
+        position = (const u8 *)(uintptr_t)end.value;
         state->tiles = end.dstRow;
         state->running = end.clearedWord;
         state->column = end.cursor;
@@ -1742,8 +1742,8 @@ static void run_script_command(ScriptRender *state, const u32 *glyphTiles) {
         break;
     case SCRIPT_NEW_LINE: {
         ChatboxSkipResult line =
-            chatbox_skip_rows(position, glyphTiles, state->tiles, state->column, state->drawn, state->left);
-        position = line.scriptCursor;
+            chatbox_skip_rows((uintptr_t)position, glyphTiles, state->tiles, state->column, state->drawn, state->left);
+        position = (const u8 *)(uintptr_t)line.scriptCursor;
         state->tiles += line.dstAdvance / sizeof(u32);
         state->column = line.rowIndex;
         state->drawn = line.rowCounter;
@@ -1771,7 +1771,7 @@ static void run_script_command(ScriptRender *state, const u32 *glyphTiles) {
         ScriptNumberResult number =
             chatbox_print_number((Rec_chatbox_print_number_descriptor *)command, (uintptr_t)state->tiles, state->column,
                                  state->drawn, (uintptr_t)glyphTiles, state->charCount);
-        position = number.nextScript;
+        position = (const u8 *)(uintptr_t)number.nextScript;
         state->tiles = (u32 *)(uintptr_t)number.dst;
         state->column = number.cursor;
         state->drawn = number.slot;
@@ -1789,7 +1789,7 @@ static void run_script_command(ScriptRender *state, const u32 *glyphTiles) {
     case SCRIPT_GLYPHS: {
         GlyphCommandResult glyphs =
             run_glyph_command((const GlyphCommand *)command, glyphTiles, state->tiles, state->charCount);
-        position = glyphs.next;
+        position = (const u8 *)(uintptr_t)glyphs.next;
         state->tiles += glyphs.glyphs_drawn * GLYPH_WORDS;
         state->column += glyphs.glyphs_drawn;
         state->drawn += glyphs.glyphs_drawn;
@@ -1797,13 +1797,13 @@ static void run_script_command(ScriptRender *state, const u32 *glyphTiles) {
         break;
     }
     case SCRIPT_INSERT_FRAME: /* both kinds of the original's table do the same */
-        position = queue_anim_data((Rec_queue_anim_data_anim *)command);
+        position = (const u8 *)(uintptr_t)queue_anim_data((Rec_queue_anim_data_anim *)command);
         break;
     default: /* no such command: the original jumps to address 0 (docs/ORIGINAL_BUGS.md) */
         state->running = 0;
         break;
     }
-    state->script = next != NULL ? next : (const u8 *)(uintptr_t)position;
+    state->script = next != NULL ? next : position;
 }
 
 /* Render a text script into a tile buffer of width by height glyphs, then queue the tiles for transfer to vramDest

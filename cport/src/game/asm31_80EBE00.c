@@ -1440,7 +1440,7 @@ static NaviFieldResult play_sound_and_set_navi_stats_field_0e(BattleObject *obje
 Next battle_playSound8DAndSetNaviStatsField0EToFF_80EC44C(void) {
     u32 object = R5;
     NaviFieldResult result = play_sound_and_set_navi_stats_field_0e(G(BattleObject, R5), R2);
-    R1 = result.r1;
+    R1 = result.table_base;
     R5 = object;
     RETURN_TO_CALLER();
 }
@@ -13797,7 +13797,7 @@ Next ai_initChargedAttackState(void) {
 
 /* ── battle_aiBusterShotSequence ── */
 SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object, u32 animation);
-AiDispatchRegs run_ai_handler_battle_RunObjectActorEndHandler_8011450(BattleObject *battle_object);
+AiDispatchRegs run_ai_handler_battle_RunObjectActorEndHandler_8011450(BattleObject *object);
 u32 clear_impact_slot(u32 slotIndex, u32 unlinked);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 AttackTierResult ai_attack_tier(BattleObject *battle_obj, AIAttackVars *attack_vars);
@@ -20372,7 +20372,7 @@ call_object_getCoordinatesForPanels_battle_chargeAttackStep(u32 column, u32 row)
 KeyComboResult check_key_combo_buffer(Rec_check_key_combo_buffer_buffer *buffer, u32 key);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object, u32 animation);
-AiDispatchRegs run_ai_handler_battle_RunObjectActorEndHandler_8011450(BattleObject *battle_object);
+AiDispatchRegs run_ai_handler_battle_RunObjectActorEndHandler_8011450(BattleObject *object);
 CounterResult reset_counter_time(BattleObject *object, u32 previous_collision_address);
 AttackTierResult ai_attack_tier(BattleObject *battle_obj, AIAttackVars *attack_vars);
 NaviIdResult resolve_navi_id_from_actor(BattleObject *battleObj);
@@ -22211,7 +22211,7 @@ typedef struct {
     BattleObject *r5;
     u32 r6, r8, r9, r10, r11, r12;
 } call_ai_tickPlayerCustomState_result;
-void tick_player_custom_state(BattleObject *object);
+u32 tick_player_custom_state(BattleObject *object);
 /* register form: generated wrapper: ai_tickPlayerCustomState runs its typed function tick_player_custom_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_ai_tickPlayerCustomState_result call_ai_tickPlayerCustomState(u32 r2, AIData *r3, u32 r4,
                                                                                  BattleObject *r5, u32 r8, u32 r9,
@@ -22223,7 +22223,8 @@ static inline call_ai_tickPlayerCustomState_result call_ai_tickPlayerCustomState
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    tick_player_custom_state(G(BattleObject, R5));
+    R0 = tick_player_custom_state(G(BattleObject, R5));
+    R8 = r8, R9 = r9, R11 = r11, R12 = r12;
     return (call_ai_tickPlayerCustomState_result){R0,  R1, G(AIData, R3), G(BattleObject, R5), R6, R8, R9, R10,
                                                   R11, R12};
 }
@@ -65181,14 +65182,13 @@ Next ai_protoManAdvanceAttackPlan_80FBBCA(void) {
 }
 
 /* ── battleObject_dispatchPhaseClearExtraVar_80FBC8A ── */
-void dispatch_phase_unless_paused(BattleObject *object, const u32 *phase_handlers, u32 entry_r3);
+void dispatch_phase_unless_paused(BattleObject *object, u32 linkedSpawnZ);
 
 /* Run the battle object's current phase handler (unless paused), then, if the
  * object is on the settle animation, clear the second extra-variable word if it
  * is set. The handler's value is replaced with 0 only when the word is cleared. */
-static void dispatch_phase_and_clear_extra_var(BattleObject *object, const u32 *phase_handlers, u32 handler_context,
-                                               u32 *handler_value) {
-    dispatch_phase_unless_paused(object, phase_handlers, handler_context);
+static void dispatch_phase_and_clear_extra_var(BattleObject *object, u32 handler_context, u32 *handler_value) {
+    dispatch_phase_unless_paused(object, handler_context);
 
     if (object->CurAnim == CUR_ANIM_SETTLE && object->ExtraWord64 != 0) {
         object->ExtraWord64 = 0;
@@ -65199,7 +65199,7 @@ static void dispatch_phase_and_clear_extra_var(BattleObject *object, const u32 *
 /* battleObject_dispatchPhaseClearExtraVar_80FBC8A(r3, r5 = battle object) -> r1; other outputs come from the phase handler */
 Next battleObject_dispatchPhaseClearExtraVar_80FBC8A(void) {
     u32 saved_r5 = R5;
-    dispatch_phase_and_clear_extra_var(G(BattleObject, R5), G(u32, A_off_80170DC), R3, &R1);
+    dispatch_phase_and_clear_extra_var(G(BattleObject, R5), R3, &R1);
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }

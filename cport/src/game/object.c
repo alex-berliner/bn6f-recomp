@@ -6456,126 +6456,89 @@ Next object_getFlip(void) {
 }
 
 /* ── battle_resolveContactOffsetWithArg1_800E45E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_objectResolveContactOffset_800E468 has no typed C interface yet */
-static inline void call_battle_objectResolveContactOffset_800E468(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_objectResolveContactOffset_800E468);
-}
+ContactOffset get_contact_offset(BattleObject *object);
 
-/* battle_resolveContactOffsetWithArg1_800E45E: tail-call wrapper. Calls battle_objectResolveContactOffset_800E468
- * with r0 = 1 and passes its r2/r5 arguments through. The callee's outputs stay
- * in the guest registers after the wrapper returns, so nothing is copied back. */
-void call_contact_offset_with_flag(u32 r5) {
-    call_battle_objectResolveContactOffset_800E468(r5);
-}
-
-/* battle_resolveContactOffsetWithArg1_800E45E(r2, r5) -> the callee's r0..r12 are left in place. */
+/* battle_resolveContactOffsetWithArg1_800E45E(r5 = battle object) -> r0, r1, r2 = contact offset. The original also loads 1 into
+ * r0, which the offset replaces. */
 Next battle_resolveContactOffsetWithArg1_800E45E(void) {
-    R0 = 1;
-    call_contact_offset_with_flag(R5);
+    ContactOffset offset = get_contact_offset(G(BattleObject, R5));
+    R0 = offset.x, R1 = offset.y, R2 = offset.extra;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_objectResolveContactOffset_800E468 ── */
+PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC check_panel_by_alliance(u32 panel_x, u32 panel_y,
+                                                                                   u32 checked_index_in,
+                                                                                   BattleObject *object);
+ContactOffset dispatch_object_contact(u32 contactType, BattleObject *object);
 
-/* register form: calls battle_dispatchObjectContactHandler_800E498 outside this file, which has no typed C interface yet */
-static ContactOffset dispatch_contact_handler(u8 contact_type) {
-    R0 = contact_type;
-    GUEST_CALL(battle_dispatchObjectContactHandler_800E498);
-    return (ContactOffset){R0, R1, R2};
-}
-
-/* register form: calls battle_objectCheckPanelByAlliance_800E5AC outside this file, which has no typed C interface yet */
-static bool panel_check_alliance(u32 x, u32 y, u32 panel_y) {
-    R0 = x;
-    R1 = y;
-    R3 = panel_y;
-    GUEST_CALL(battle_objectCheckPanelByAlliance_800E5AC);
-    return !ZERO_FLAG(); /* non-zero → panel is valid for this alliance */
-}
-
-/* Compute the contact offset for a battle object.
- * The raw offset from the contact handler is kept only when the target
- * panel (object position + offset) belongs to the object's alliance;
- * otherwise the result is (0, 0, 0). */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-ContactOffset get_contact_offset(BattleObject *obj) {
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)obj;
-    u8 type = obj->ContactState;
-    ContactOffset raw = dispatch_contact_handler(type);
-
-    u32 panel_y = obj->PanelY;
-    u32 check_x = raw.x + obj->PanelX;
-    u32 check_y = raw.y + panel_y;
-
-    if (!panel_check_alliance(check_x, check_y, panel_y)) {
+/* How the current contact moves OBJECT. It stays where it is when the panel that it would reach is not one for its alliance. */
+ContactOffset get_contact_offset(BattleObject *object) {
+    ContactOffset offset = dispatch_object_contact(object->ContactState, object);
+    PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC check =
+        check_panel_by_alliance(offset.x + object->PanelX, offset.y + object->PanelY, object->PanelY, object);
+    /* the sum is the panel test's result: 0 for a panel that OBJECT cannot stand on */
+    if (check.flag_a + check.flag_b == 0) {
         return (ContactOffset){0, 0, 0};
     }
-
-    return raw;
+    return offset;
 }
 
-/* battle_objectResolveContactOffset_800E468(r5 = battle object ptr) -> r0,r1,r2 = contact offset; c,v,r3 from panel check callee */
+/* battle_objectResolveContactOffset_800E468(r5 = battle object) -> r0, r1, r2 = contact offset */
 Next battle_objectResolveContactOffset_800E468(void) {
-    ContactOffset result = get_contact_offset(G(BattleObject, R5));
-    R0 = result.x;
-    R1 = result.y;
-    R2 = result.extra;
+    ContactOffset offset = get_contact_offset(G(BattleObject, R5));
+    R0 = offset.x, R1 = offset.y, R2 = offset.extra;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_dispatchObjectContactHandler_800E498 ── */
-/* Calls the contact routine at `routine` with r0 = collision direction.
- * r1 is set to the routine address before the call, as the original's bx r1 leaves it.
- * Returns the routine's r0. */
-static u32 call_contact_routine(
-    u32 routine, u32 direction) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = direction;
-    R1 = routine;
-    GUEST_CALL_ADDR(routine);
-    return R0;
+ContactOffset clear_result_registers(void);
+ContactOffset compute_hit_offsets(BattleObject *object_ptr);
+ContactOffset get_dir_delta(u32 entry_index, BattleObject *object);
+ContactOffset get_panel_slide_delta(BattleObject *object);
+
+/* Selectors of off_800E4B0 (an index; the ROM words, in order: 0x0800e4c1, 0x0800e549, 0x0800e4c9, 0x0800e501). */
+enum {
+    RUN_BATTLE_CONTACT_HANDLER_RETURN_ZEROS = 0,
+    RUN_BATTLE_GET_HIT_MODIFIER_OFFSETS = 1,
+    RUN_OBJECT_GET_DIR_DELTA = 2,
+    RUN_BATTLE_GET_PANEL_SLIDE_DELTA = 3,
+};
+
+/* How a contact of the kind CONTACTTYPE moves OBJECT: not at all, by the hit that it took, by the direction of the hit,
+ * or by the slide panel that it stands on. */
+ContactOffset dispatch_object_contact(u32 contactType, BattleObject *object) {
+    switch (contactType) {
+    case RUN_BATTLE_CONTACT_HANDLER_RETURN_ZEROS:
+        return clear_result_registers();
+    case RUN_BATTLE_GET_HIT_MODIFIER_OFFSETS:
+        return compute_hit_offsets(object);
+    case RUN_OBJECT_GET_DIR_DELTA:
+        return get_dir_delta(object->CollisionDataPtr->Direction, object);
+    case RUN_BATTLE_GET_PANEL_SLIDE_DELTA:
+        return get_panel_slide_delta(object);
+    default: /* past the handler table */
+        return (ContactOffset){0, 0, 0};
+    }
 }
 
-/* Looks up the contact routine for the selector (table index in units of 4),
- * then calls it with the object's collision direction. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 dispatch_object_contact(u32 selector, BattleObject *object) {
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)object;
-    u32 routine = off_800E4B0[selector];
-    CollisionData *collision = object->CollisionDataPtr;
-    u8 direction = collision->Direction;
-    return call_contact_routine(routine, direction);
-}
-
-/* battle_dispatchObjectContactHandler_800E498(r0 = selector, r5 = object) -> r0 */
+/* battle_dispatchObjectContactHandler_800E498(r0 = contact type, r5 = battle object) -> r0, r1, r2 = offset () */
 Next battle_dispatchObjectContactHandler_800E498(void) {
-    R0 = dispatch_object_contact(R0, G(BattleObject, R5));
+    ContactOffset offset = dispatch_object_contact(R0, G(BattleObject, R5));
+    R0 = offset.x, R1 = offset.y, R2 = offset.extra;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_contactHandlerReturnZeros_800E4C0 ── */
-/* Results of battle_contactHandlerReturnZeros_800E4C0: all three result registers are cleared to zero. */
-typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
-} ClearedResults;
-
 /* Returns zero in r0, r1 and r2. The caller's Z flag is set from r0 (zero). */
-static ClearedResults clear_result_registers(void) {
-    ClearedResults results = {0, 0, 0};
-    return results;
+ContactOffset clear_result_registers(void) {
+    return (ContactOffset){0, 0, 0};
 }
 
 /* battle_contactHandlerReturnZeros_800E4C0: outputs r0 = 0, r1 = 0, r2 = 0, flags from r0 */
 Next battle_contactHandlerReturnZeros_800E4C0(void) {
-    ClearedResults results = clear_result_registers();
-    R0 = results.r0;
-    R1 = results.r1;
-    R2 = results.r2;
+    ContactOffset offset = clear_result_registers();
+    R0 = offset.x, R1 = offset.y, R2 = offset.extra;
     RETURN_TO_CALLER();
 }
 
@@ -6587,23 +6550,8 @@ static inline u32 call_object_getEnemyDirection(BattleObject *object) {
     return get_alliance_direction_object_getEnemyDirection(object).direction;
 }
 
-/* object_getDirDelta: 0800E4C8-0800E500 THUMB, bn6f object.s:5324
- *
- * Looks up a delta entry in byte_800E4E8 by index. Each entry holds:
- *   unk_00  x delta (scaled by the enemy's facing direction)
- *   unk_01  y delta
- *   unk_02  flags
- * Returns the scaled x delta, the sign-extended y delta and the flags.
- */
-
-typedef struct {
-    u32 scaled_dx; /* enemy direction * x delta */
-    u32 dy;        /* y delta, sign-extended */
-    u32 flags;     /* flags byte, zero-extended */
-} DirDeltaResult;
-
-static DirDeltaResult get_dir_delta(u32 entry_index, BattleObject *object) {
-    DirDeltaResult out;
+ContactOffset get_dir_delta(u32 entry_index, BattleObject *object) {
+    ContactOffset out;
 
     /* The enemy's facing direction is computed first, as in the original. */
     u32 dir = call_object_getEnemyDirection(object);
@@ -6612,17 +6560,17 @@ static DirDeltaResult get_dir_delta(u32 entry_index, BattleObject *object) {
     s32 delta_x = entry->unk_00;
     s32 delta_y = entry->unk_01;
 
-    out.scaled_dx = dir * delta_x;
-    out.dy = delta_y;
-    out.flags = entry->unk_02;
+    out.x = dir * delta_x;
+    out.y = delta_y;
+    out.extra = entry->unk_02;
     return out;
 }
 
 Next object_getDirDelta(void) {
-    DirDeltaResult res = get_dir_delta(R0, G(BattleObject, R5));
-    R0 = res.scaled_dx;
-    R1 = res.dy;
-    R2 = res.flags;
+    ContactOffset res = get_dir_delta(R0, G(BattleObject, R5));
+    R0 = res.x;
+    R1 = res.y;
+    R2 = res.extra;
     RETURN_TO_CALLER();
 }
 
@@ -6649,45 +6597,32 @@ call_object_getPanelDataOffset_battle_getPanelSlideDelta(u32 r0, u32 r1) {
 /* Panel types 9..12 are the road panels that push whatever stands on them. */
 enum { FIRST_SLIDE_PANEL_TYPE = 9, LAST_SLIDE_PANEL_TYPE = 0xC };
 
-typedef struct {
-    s32 deltaX; /* panels moved horizontally */
-    s32 deltaY; /* panels moved vertically */
-    u32 slides; /* nonzero if the panel slides the object */
-} PanelSlide;
-
 /* How the panel under the battle object pushes it; all zero if it is not a slide panel. */
-static void get_panel_slide_delta(BattleObject *object, PanelSlide *slide) {
+ContactOffset get_panel_slide_delta(BattleObject *object) {
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
     PanelData *panel = call_object_getPanelDataOffset_battle_getPanelSlideDelta(panelX, panelY).panel;
 
-    slide->deltaX = 0;
-    slide->deltaY = 0;
-    slide->slides = 0;
+    ContactOffset none = {0, 0, 0};
 
     if (panel == NULL) {
-        return;
+        return none;
     }
 
     u32 type = panel->Type;
     if (type < FIRST_SLIDE_PANEL_TYPE || type > LAST_SLIDE_PANEL_TYPE) {
-        return;
+        return none;
     }
 
     /* one table entry per slide panel type: up, down, left, right */
     const Rec_byte_800E538 *entry = &byte_800E538[type - FIRST_SLIDE_PANEL_TYPE];
-    slide->deltaX = entry->unk_00;
-    slide->deltaY = entry->unk_01;
-    slide->slides = entry->unk_02;
+    return (ContactOffset){entry->unk_00, entry->unk_01, entry->unk_02};
 }
 
 /* battle_getPanelSlideDelta(r5 = battle object) -> r0 = X delta, r1 = Y delta, r2 = slides */
 Next battle_getPanelSlideDelta(void) {
-    PanelSlide slide;
-    get_panel_slide_delta(G(BattleObject, R5), &slide);
-    R0 = slide.deltaX;
-    R1 = slide.deltaY;
-    R2 = slide.slides;
+    ContactOffset slide = get_panel_slide_delta(G(BattleObject, R5));
+    R0 = slide.x, R1 = slide.y, R2 = slide.extra;
     RETURN_TO_CALLER();
 }
 
@@ -6704,15 +6639,9 @@ enum {
     HIT_CLASS_MAX = 4                  /* class used when none of the lower class bits is set */
 };
 
-typedef struct {
-    u32 direction_step; /* enemy direction times the entry's multiplier */
-    u32 offset_x;       /* sign-extended */
-    u32 offset_y;       /* zero-extended */
-} HitModifierResult;
-
 /* Compute knockback from the enemy direction and the object's hit modifier.
  * Each table entry is: direction multiplier (signed), X offset (signed), Y offset (unsigned). */
-static HitModifierResult compute_hit_offsets(BattleObject *object_ptr, const Rec_byte_800E58C *hit_modifier_table) {
+ContactOffset compute_hit_offsets(BattleObject *object_ptr) {
     u32 direction = call_get_enemy_direction(object_ptr);
 
     CollisionData *collision_ptr = object_ptr->CollisionDataPtr;
@@ -6739,24 +6668,18 @@ static HitModifierResult compute_hit_offsets(BattleObject *object_ptr, const Rec
         }
     }
 
-    const Rec_byte_800E58C *entry = &hit_modifier_table[hit_class + first_entry];
+    const Rec_byte_800E58C *entry = &(&byte_800E58C)[hit_class + first_entry];
 
     s8 multiplier = entry->unk_00;
     s8 offset_x = entry->unk_01;
     u8 offset_y = entry->unk_02;
 
-    HitModifierResult res;
-    res.direction_step = direction * multiplier;
-    res.offset_x = offset_x;
-    res.offset_y = offset_y;
-    return res;
+    return (ContactOffset){direction * multiplier, offset_x, offset_y};
 }
 
 Next battle_getHitModifierOffsets_800E548(void) {
-    HitModifierResult e = compute_hit_offsets(G(BattleObject, R5), G(Rec_byte_800E58C, A_byte_800E58C));
-    R0 = e.direction_step;
-    R1 = e.offset_x;
-    R2 = e.offset_y;
+    ContactOffset offset = compute_hit_offsets(G(BattleObject, R5));
+    R0 = offset.x, R1 = offset.y, R2 = offset.extra;
     RETURN_TO_CALLER();
 }
 

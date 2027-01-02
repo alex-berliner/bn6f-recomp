@@ -8434,40 +8434,48 @@ Next timer_resetAndStart_801482C(void) {
 }
 
 /* ── battle_runControllerStep_801483C ── */
-/* Calls the controller handler selected by the state byte at dword_20367F0.
- * The handler reads its context from r5-r7, which the original sets before the
- * jump and restores afterwards via pop, so the caller's values are kept. */
+u32 inspect_battle_slots(BattleSlotRecord *slot_a, BattleSlotRecord *slot_b, u32 *result_ptr, u32 ai_data);
+void dispatch_beast_out_stage(BeastOutActor *actor, BattleSlotRecord *slot_a, BattleSlotRecord *slot_b,
+                              u32 *ai_data_address, u32 *flag_copy);
+AIData *clear_object_action_if_no_ai_flags(BattleSlotRecord *first, BattleSlotRecord *second,
+                                           Rec_clear_object_action_if_no_ai_flags_c *owner, AIData *ai_data);
 
-/* register form: the handler takes its context in r5-r7 (r0 = state byte, r5 =
- * dword_20367F0, r6 = +8, r7 = +0x18). C cannot pass these through the table call,
- * so they are set here and the caller's r5-r7 are restored before returning. */
-static u32 call_controller_handler(u32 handler, u32 state) {
-    u32 saved5 = R5, saved6 = R6, saved7 = R7;
-    R0 = state;
-    R5 = A_dword_20367F0;
-    R6 = A_dword_20367F0 + 8;
-    R7 = A_dword_20367F0 + 0x18;
-    GUEST_CALL_ADDR(handler);
-    u32 result = R0;
-    R5 = saved5;
-    R6 = saved6;
-    R7 = saved7;
-    return result;
-}
+/* Selectors of off_8014860 (a byte offset; the ROM words, in order: 0x0801486d, 0x080148cd, 0x08014a01). */
+enum {
+    RUN_BATTLE_STEP_SLOTS_AND_CHECK_BEAST_GATE = 0,
+    RUN_BATTLE_DISPATCH_BEAST_OUT_EVENT = 4,
+    RUN_BATTLE_CLEAR_OBJECT_ACTION_IF_NO_AI_FLAGS = 8,
+};
 
-/* Runs the handler for the current controller state and returns the
- * controller's status byte afterwards. */
+/* Run the current step of the Beast Out controller and return what it reports. */
 u32 run_controller_step(void) {
-    u32 state = dword_20367F0.unk_00_u8; /* Controller state byte */
-    /* The index is the raw state byte, not scaled by 4, as the original indexes the table. */
-    u32 handler = off_8014860[state / sizeof(*off_8014860)]; /* Controller handler table in ROM */
-    call_controller_handler(handler, state);
-    return byte_20367F4; /* Controller status byte */
+    /* what the handlers leave in these is not read after the call */
+    u32 ai_data_address = 0;
+    u32 flag_copy = 0;
+    BeastOutController *controller = (BeastOutController *)&dword_20367F0;
+    switch (controller->Step) {
+    case RUN_BATTLE_STEP_SLOTS_AND_CHECK_BEAST_GATE:
+        inspect_battle_slots(&controller->SlotA, &controller->SlotB, &controller->StepWord, 0);
+        break;
+    case RUN_BATTLE_DISPATCH_BEAST_OUT_EVENT:
+        dispatch_beast_out_stage((BeastOutActor *)controller, &controller->SlotA, &controller->SlotB, &ai_data_address,
+                                 &flag_copy);
+        break;
+    case RUN_BATTLE_CLEAR_OBJECT_ACTION_IF_NO_AI_FLAGS:
+        clear_object_action_if_no_ai_flags(&controller->SlotA, &controller->SlotB,
+                                           (Rec_clear_object_action_if_no_ai_flags_c *)controller, NULL);
+        break;
+    default: /* past the handler table */
+        break;
+    }
+    return controller->Result;
 }
 
-/* battle_runControllerStep_801483C: 0801483C-0801486C THUMB */
+/* battle_runControllerStep_801483C(no arguments) */
 Next battle_runControllerStep_801483C(void) {
+    u32 saved_r5 = R5, saved_r6 = R6;
     R0 = run_controller_step();
+    R5 = saved_r5, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -8526,10 +8534,9 @@ Next battle_stepSlotsAndCheckBeastGate_801486C(void) {
 
 /* ── battle_dispatchBeastOutEvent_80148CC ── */
 void update_battle_screen_fade(Rec_update_battle_screen_fade_battle *battle, u32 *fade_params, u32 *fade_slot);
-AIFlagCheckValues run_cross_happens_here(Rec_activate_cross_happens_here_ctrl *ctrl,
-                                         Rec_activate_cross_happens_here_slot_a *slot_a,
-                                         Rec_activate_cross_happens_here_slot_b *slot_b, u32 entry_flag_copy,
-                                         u32 entry_ai_address, AIData *entry_ai_data);
+AIFlagCheckValues run_cross_happens_here(Rec_activate_cross_happens_here_ctrl *ctrl, BattleSlotRecord *slot_a,
+                                         BattleSlotRecord *slot_b, u32 entry_flag_copy, u32 entry_ai_address,
+                                         AIData *entry_ai_data);
 void run_beast_out_intro(Rec_run_battle_intro_obj *obj, u32 *fadeParams, u32 *endingState);
 
 /* Beast Out stages; the actor's index is a byte offset (one word per stage). */
@@ -8538,8 +8545,8 @@ enum { STAGE_SCREEN_FADE = 0, STAGE_ACTIVATE_CROSS = 4, STAGE_BEAST_OUT_INTRO = 
 /* Runs the current Beast Out stage of the actor.
  * ai_data_address is set from the last activate_cross_happens_here call; it stays as it is when there is none.
  * flag_copy is set from the last run_cross_happens_here call; it stays as it is when there is none. */
-void dispatch_beast_out_stage(BeastOutActor *actor, Rec_activate_cross_happens_here_slot_a *slot_a,
-                              Rec_activate_cross_happens_here_slot_b *slot_b, u32 *ai_data_address, u32 *flag_copy) {
+void dispatch_beast_out_stage(BeastOutActor *actor, BattleSlotRecord *slot_a, BattleSlotRecord *slot_b,
+                              u32 *ai_data_address, u32 *flag_copy) {
     switch (actor->header.Index) {
     case STAGE_SCREEN_FADE:
         update_battle_screen_fade(&actor->screen_fade, flag_copy, ai_data_address);
@@ -8560,8 +8567,7 @@ void dispatch_beast_out_stage(BeastOutActor *actor, Rec_activate_cross_happens_h
 }
 
 Next battle_dispatchBeastOutEvent_80148CC(void) {
-    dispatch_beast_out_stage(G(BeastOutActor, R5), G(Rec_activate_cross_happens_here_slot_a, R6),
-                             G(Rec_activate_cross_happens_here_slot_b, R7), &R3, &R2);
+    dispatch_beast_out_stage(G(BeastOutActor, R5), G(BattleSlotRecord, R6), G(BattleSlotRecord, R7), &R3, &R2);
     RETURN_TO_CALLER();
 }
 
@@ -8646,57 +8652,55 @@ enum {
 
 /* Two-step controller for a pair of slots: clear the AI flag on each live slot's object,
  * then wait until neither object carries the AI wait flag and empty both slots. */
-AIFlagCheckValues run_cross_happens_here(Rec_activate_cross_happens_here_ctrl *ctrl,
-                                         Rec_activate_cross_happens_here_slot_a *slot_a,
-                                         Rec_activate_cross_happens_here_slot_b *slot_b, u32 entry_flag_copy,
-                                         u32 entry_ai_address, AIData *entry_ai_data) {
+AIFlagCheckValues run_cross_happens_here(Rec_activate_cross_happens_here_ctrl *ctrl, BattleSlotRecord *slot_a,
+                                         BattleSlotRecord *slot_b, u32 entry_flag_copy, u32 entry_ai_address,
+                                         AIData *entry_ai_data) {
     AIFlagCheckValues last_check = {entry_flag_copy, entry_ai_address};
 
     if (ctrl->unk_03 == STEP_CLEAR_AI_FLAGS) {
-        if (slot_a->unk_00 != SLOT_EMPTY_activateCrossHappensHere_8014944) {
-            last_check.ai_data_address = clear_ai_flag(slot_a->unk_08, last_check.ai_data_address);
+        if (slot_a->Type != SLOT_EMPTY_activateCrossHappensHere_8014944) {
+            last_check.ai_data_address = clear_ai_flag(slot_a->Object, last_check.ai_data_address);
         }
-        if (slot_b->unk_00 != SLOT_EMPTY_activateCrossHappensHere_8014944) {
-            last_check.ai_data_address = clear_ai_flag(slot_b->unk_08, last_check.ai_data_address);
+        if (slot_b->Type != SLOT_EMPTY_activateCrossHappensHere_8014944) {
+            last_check.ai_data_address = clear_ai_flag(slot_b->Object, last_check.ai_data_address);
         }
         ctrl->unk_03 = STEP_AWAIT_AI_FLAGS;
         return last_check;
     }
 
-    AIUnk0x48FlagCheck check = check_ai_unk0x48_flag0x80(slot_a->unk_08, entry_flag_copy, entry_ai_data);
+    AIUnk0x48FlagCheck check = check_ai_unk0x48_flag0x80(slot_a->Object, entry_flag_copy, entry_ai_data);
     last_check.flag_copy = check.flag_copy;
     last_check.ai_data_address = (uintptr_t)check.ai_data;
     if (check.value != 0) {
         return last_check;
     }
 
-    check = check_ai_unk0x48_flag0x80(slot_b->unk_08, check.flag_copy, check.ai_data);
+    check = check_ai_unk0x48_flag0x80(slot_b->Object, check.flag_copy, check.ai_data);
     last_check.flag_copy = check.flag_copy;
     last_check.ai_data_address = (uintptr_t)check.ai_data;
     if (check.value != 0) {
         return last_check;
     }
 
-    slot_a->unk_00 = SLOT_EMPTY_activateCrossHappensHere_8014944;
-    slot_b->unk_00 = SLOT_EMPTY_activateCrossHappensHere_8014944;
+    slot_a->Type = SLOT_EMPTY_activateCrossHappensHere_8014944;
+    slot_b->Type = SLOT_EMPTY_activateCrossHappensHere_8014944;
     ctrl->unk_01 = CONTROLLER_STATE_SLOTS_DONE;
     ctrl->unk_02 = 0;
     return last_check;
 }
 
 /* Entry for C callers, which use none of the helpers' handed-back values. */
-void activate_cross_happens_here(Rec_activate_cross_happens_here_ctrl *ctrl,
-                                 Rec_activate_cross_happens_here_slot_a *slot_a,
-                                 Rec_activate_cross_happens_here_slot_b *slot_b) {
+void activate_cross_happens_here(Rec_activate_cross_happens_here_ctrl *ctrl, BattleSlotRecord *slot_a,
+                                 BattleSlotRecord *slot_b) {
     run_cross_happens_here(ctrl, slot_a, slot_b, 0, 0, NULL);
 }
 
 /* activateCrossHappensHere_8014944: r5 = controller, r6/r7 = slot records */
 Next activateCrossHappensHere_8014944(void) {
     u32 controller = R5;
-    AIFlagCheckValues last_check = run_cross_happens_here(
-        G(Rec_activate_cross_happens_here_ctrl, R5), G(Rec_activate_cross_happens_here_slot_a, R6),
-        G(Rec_activate_cross_happens_here_slot_b, R7), R2, R3, G(AIData, R3));
+    AIFlagCheckValues last_check =
+        run_cross_happens_here(G(Rec_activate_cross_happens_here_ctrl, R5), G(BattleSlotRecord, R6),
+                               G(BattleSlotRecord, R7), R2, R3, G(AIData, R3));
     R2 = last_check.flag_copy;
     R3 = last_check.ai_data_address;
     R5 = controller;
@@ -8814,44 +8818,43 @@ enum { NO_ACTION = 0xFF };
 
 /* Clear the pending actions of two records unless a special AI flag is set on their
  * battle objects. Returns the AI data of the last flag lookup. */
-AIData *clear_object_action_if_no_ai_flags(Rec_clear_object_action_if_no_ai_flags_obj_a *first,
-                                           Rec_clear_object_action_if_no_ai_flags_b *second,
+AIData *clear_object_action_if_no_ai_flags(BattleSlotRecord *first, BattleSlotRecord *second,
                                            Rec_clear_object_action_if_no_ai_flags_c *owner, AIData *ai_data) {
     SpecialAiStateResult state;
     SpecialFlagPairCheck flags;
 
     /* Leave everything alone if either object is in a special AI state. */
-    state = is_object_in_special_ai_state(first->unk_08, ai_data);
+    state = is_object_in_special_ai_state(first->Object, ai_data);
     if (state.is_special) {
         return state.ai_data;
     }
 
-    state = is_object_in_special_ai_state(second->unk_08, state.ai_data);
+    state = is_object_in_special_ai_state(second->Object, state.ai_data);
     if (state.is_special) {
         return state.ai_data;
     }
 
     /* The first object must also pass the flag-pair check before its action is cleared. */
-    flags = check_special_flag_pair(first->unk_08, state.ai_data);
+    flags = check_special_flag_pair(first->Object, state.ai_data);
     if (flags.has_flag != 0) {
         return flags.ai_data;
     }
-    first->unk_04 = NO_ACTION;
+    first->Action = NO_ACTION;
 
     /* The second object must pass the same check; then clear its action and the owner's action byte. */
-    flags = check_special_flag_pair(second->unk_08, flags.ai_data);
+    flags = check_special_flag_pair(second->Object, flags.ai_data);
     if (flags.has_flag != 0) {
         return flags.ai_data;
     }
-    second->unk_04 = NO_ACTION;
+    second->Action = NO_ACTION;
     owner->unk_04 = 0;
     return flags.ai_data;
 }
 
 Next battle_clearObjectActionIfNoAiFlags(void) {
-    AIData *ai_data = clear_object_action_if_no_ai_flags(
-        G(Rec_clear_object_action_if_no_ai_flags_obj_a, R6), G(Rec_clear_object_action_if_no_ai_flags_b, R7),
-        G(Rec_clear_object_action_if_no_ai_flags_c, R5), G(AIData, R3));
+    AIData *ai_data =
+        clear_object_action_if_no_ai_flags(G(BattleSlotRecord, R6), G(BattleSlotRecord, R7),
+                                           G(Rec_clear_object_action_if_no_ai_flags_c, R5), G(AIData, R3));
     R3 = (u32)(uintptr_t)ai_data;
     RETURN_TO_CALLER();
 }
@@ -11476,7 +11479,7 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 void set_coordinates_from_panels(BattleObject *battleObject);
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
-AiDispatchRegs run_ai_handler_battle_RunObjectActorEndHandler_8011450(BattleObject *battle_object);
+AiDispatchRegs run_ai_handler_battle_RunObjectActorEndHandler_8011450(BattleObject *object);
 u32 check_emerge_direction_flip(BattleObject *battleObject);
 void refresh_sprite_and_arm(BattleObject *object);
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
@@ -12597,8 +12600,8 @@ NaviFieldResult set_player_navi_field_0e(u32 alliance, u32 value) {
 Next battle_setPlayerNaviStatsField0E_8015BEC(void) {
     u32 saved_r5 = R5;
     NaviFieldResult res = set_mood_of_free_player(R0, R1, R2);
-    R1 = res.r1;
-    R2 = res.r2;
+    R1 = res.table_base;
+    R2 = res.version;
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }
@@ -13643,7 +13646,7 @@ Next battle_listObjectPanels_801632C(void) {
 }
 
 /* ── RunSpawnAnimationMaybe_8016380 ── */
-void run_phase_handler_battle_object_runPhaseHandler_8016396(BattleObject *battle_object);
+void run_phase_handler_battle_object_runPhaseHandler_8016396(BattleObject *object);
 void dispatch_object_anim_phase_with_checked_index(BattleObject *object, u32 *step_result, u32 *checked_index);
 
 /* Thumb address of the flash step handler, the step result the dispatcher starts from. */
@@ -13725,8 +13728,7 @@ enum {
  * flagMaskOut receives the visibility flag mask on every path except the join, where it is left
  * as the callees leave it.
  * blend_sprite_alpha_value is set from the last blend_sprite_alpha call; it stays as it is when there is none. */
-static void join_ally_update(BattleObject *obj, ObjectHeader *objAddr, u32 *flagMaskOut,
-                             u32 *blend_sprite_alpha_value) {
+void join_ally_update(BattleObject *obj, ObjectHeader *objAddr, u32 *flagMaskOut, u32 *blend_sprite_alpha_value) {
     if (obj->PhaseInitialized == 0) {
         BattleState *battleState = eToolkit.BattleStatePtr;
         u8 playerSide = battleState->PlayerSide;
@@ -13783,7 +13785,7 @@ enum {
  * Returns the leftover value callers find after the tick (unchanged while the
  * timer is still running). The leftover address is only stored once the timer
  * has elapsed. */
-static u32 tick_hit_flash_alpha(BattleObject *obj, u32 object_addr, u32 carried_value, u32 *leftover_address) {
+u32 tick_hit_flash_alpha(BattleObject *obj, u32 object_addr, u32 carried_value, u32 *leftover_address) {
     if (--obj->Timer != 0) {
         return carried_value;
     }
@@ -13857,13 +13859,8 @@ enum {
     INTRO_CLAIM_SHIFT_Y = 3      /* second claim argument for those name IDs */
 };
 
-typedef struct {
-    u32 sideOrRequestBase;  /* player side, or the claim's request base once a slot is claimed */
-    u32 slotsLeftOrNewKind; /* from the status slot claim */
-} IntroSetupResult;
-
-static IntroSetupResult battle_objectIntroEntryAndActedSetup(BattleObject *battleObj, u32 sideOrRequestBase,
-                                                             u32 slotsLeftOrNewKind) {
+IntroSetupResult battle_objectIntroEntryAndActedSetup(BattleObject *battleObj, u32 sideOrRequestBase,
+                                                      u32 slotsLeftOrNewKind) {
     IntroSetupResult res = {sideOrRequestBase, slotsLeftOrNewKind};
 
     /* Bit 1 of the state gates the whole setup. */
@@ -15990,7 +15987,7 @@ static void call_reserve_panel(u32 x, u32 y) {
  * resolves pending panel movement and collisions, releases the old panel, queries the next-step
  * routine, then either queues a panel-advance (signed velocity + new reservation) or resets the object
  * to its idle phase. r1/r2 are left by the final callee. */
-static void battle_phase_advance(BattleObject *obj) {
+void battle_phase_advance(BattleObject *obj) {
     /* Flag this object as moving and give it a turn in the dispatcher. */
     call_set_flag1(MOVE_FLAG_BIT);
     call_dispatch_actor_turn();
@@ -16067,15 +16064,7 @@ static inline void call_object_setCoordinatesFromPanels_battleObject_landOnDesti
 
 enum { SLIDE_PANEL_TYPE_ICE = 7, SLIDE_IMMUNE_ELEMENT_AQUA = 2, LANDED_CUR_PHASE = 0x14, LANDED_MOVE_SUB_STATE = 8 };
 
-typedef struct {
-    u32 slideRow;              /* row of the latest slide attempt, else the value passed in */
-    u32 rowDeltaOrObjectFlags; /* row change of the collision update, or the flags from the new reservation */
-    /* What the last panel check handed back. When no new reservation is made,
-     * its first member holds the previous row of the collision update instead. */
-    PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC panelCheck;
-} LandingResult;
-
-static LandingResult land_on_destination_panel(BattleObject *object, u32 slideRow) {
+LandingResult land_on_destination_panel(BattleObject *object, u32 slideRow) {
     PanelPos_object_getCoordinatesForPanels destination =
         panel_to_screen_coords(object->FuturePanelX, object->FuturePanelY);
 
@@ -16154,7 +16143,7 @@ enum { PHASE_RESET_OBJECT_FLAGS1 = 0x101000, PHASE_RESET_OBJECT_FLAGS2 = 0x10 };
 /* Count down the object's phase; when it expires, clear its flags, reset the AI and resume the
  * saved state. Returns the collision data from the flag clear, or the value passed in while the
  * countdown is still running. */
-static u32 battle_object_countdown_phase_or_reset(BattleObject *obj, u32 collision_data) {
+u32 battle_object_countdown_phase_or_reset(BattleObject *obj, u32 collision_data) {
     /* The phase expires when the countdown underflows. */
     if (obj->CurPhase-- != 0) {
         return collision_data;
@@ -16839,45 +16828,32 @@ Next battleObject_initNaviObject_8016F56(void) {
 }
 
 /* ── battleObject_dispatchPhaseByPaused_80170C4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 paused, battle_state;
-    bool z, n;
-} call_battle_isPaused_result_battleObject_dispatchPhaseByPaused_80170C4;
+BattleObjectDestroyLeftovers destroy_battle_object_battleObject_destroy_80170E4(BattleObject *obj);
+void windRecovery_tick(BattleObject *object, u32 linkedSpawnZ);
 
-/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
-static inline call_battle_isPaused_result_battleObject_dispatchPhaseByPaused_80170C4
-call_battle_isPaused_battleObject_dispatchPhaseByPaused_80170C4(void) {
-    GUEST_CALL(battle_isPaused);
-    return (call_battle_isPaused_result_battleObject_dispatchPhaseByPaused_80170C4){R0, R1, ZERO_FLAG(),
-                                                                                    NEGATIVE_FLAG()};
-}
+/* Selectors of off_80170DC (a byte offset; the ROM words, in order: 0x080170e5, 0x08017123). */
+enum {
+    RUN_BATTLE_OBJECT_DESTROY = 0,
+    RUN_BATTLE_OBJECT_RUN_WIND_RECOVERY_STATE = 4,
+};
 
-static void call_phase_handler_battleObject_dispatchPhaseByPaused_80170C4(
-    u32 phase_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = phase_offset;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* Run the object's current phase handler while the battle is unpaused. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void dispatch_phase_unless_paused(BattleObject *object, const u32 *phase_handlers, u32 entry_r3) {
-    /* the guest calls below take these registers from here */
-    R3 = entry_r3;
-    R5 = (u32)(uintptr_t)object;
-    if (!call_battle_isPaused_battleObject_dispatchPhaseByPaused_80170C4().z) {
-        return;
+/* Run the handler of the current phase while the battle is not paused. The selector is a byte offset into the handler table. */
+void dispatch_phase_unless_paused(BattleObject *object, u32 linkedSpawnZ) {
+    switch (object->CurPhase) {
+    case RUN_BATTLE_OBJECT_DESTROY:
+        destroy_battle_object_battleObject_destroy_80170E4(object);
+        break;
+    case RUN_BATTLE_OBJECT_RUN_WIND_RECOVERY_STATE:
+        windRecovery_tick(object, linkedSpawnZ);
+        break;
+    default: /* past the handler table */
+        break;
     }
-
-    /* CurPhase is a byte offset into the phase handler table. */
-    u32 phase_offset = object->CurPhase;
-    u32 handler = phase_handlers[phase_offset / sizeof(*phase_handlers)];
-    call_phase_handler_battleObject_dispatchPhaseByPaused_80170C4(phase_offset, handler);
 }
 
+/* battleObject_dispatchPhaseByPaused_80170C4(r5 = the object) */
 Next battleObject_dispatchPhaseByPaused_80170C4(void) {
-    dispatch_phase_unless_paused(G(BattleObject, R5), G(u32, A_off_80170DC), R3);
+    dispatch_phase_unless_paused(G(BattleObject, R5), R3);
     RETURN_TO_CALLER();
 }
 
@@ -17012,7 +16988,7 @@ enum {
 
 /* One frame of the wind-recovery state of a battle object.
  * linkedSpawnZ is the Z coordinate given to the linked object. */
-static void windRecovery_tick(BattleObject *object, u32 linkedSpawnZ) {
+void windRecovery_tick(BattleObject *object, u32 linkedSpawnZ) {
     AIData *aiData;
     s32 timer;
 

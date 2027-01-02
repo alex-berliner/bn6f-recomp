@@ -5749,7 +5749,7 @@ InitEStructResult init_eStruct200a6a0(u32 first_word, u32 second_word, u32 third
 /* Initialize_eStruct200a6a0: r0, r1, r2 are the three words. */
 Next Initialize_eStruct200a6a0(void) {
     InitEStructResult res = init_eStruct200a6a0(R0, R1, R2);
-    R1 = res.r1;
+    R1 = res.second_word;
     R2 = res.struct_word_0C;
     RETURN_TO_CALLER();
 }

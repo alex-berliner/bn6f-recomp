@@ -1920,12 +1920,6 @@ enum {
     FIRST_INTERNET_MAP_GROUP = 0x80
 };
 
-/* What the reload leaves behind. */
-typedef struct {
-    u32 hp_or_bug_value; /* the HP last stored; what applying the programs handed back if none was */
-    u32 address;         /* the last navi stats entry or event flag byte looked at */
-} NaviReloadLeftovers;
-
 static bool flag_is_set(EventFlagByte flag) {
     return (flag.value & flag.mask) != 0;
 }
@@ -1933,7 +1927,7 @@ static bool flag_is_set(EventFlagByte flag) {
 /* Reload the current navi's effects and HP.
  * Real world: full heal for MegaMan and the active navi if EVENT_PET_NAVI_ACTIVE is set.
  * Internet: bring the HP of both down to their maximum, never up. */
-static NaviReloadLeftovers reload_navi_stats(u32 bug_value) {
+NaviReloadLeftovers reload_navi_stats(u32 bug_value) {
     NaviReloadLeftovers left = {bug_value, 0};
 
     if (read_cur_pet_navi().navi == MEGAMAN) {
@@ -8122,38 +8116,42 @@ Next rfu_clearLinkPacketQueue(void) {
 }
 
 /* ── startScreen_runJumpTable_813DA94 ── */
-/* startScreen_runJumpTable_813DA94: 0813DA94-0813DAC0 THUMB, bn6f asm37_0.s:4839
- *
- * Runs the start-screen state handler selected by the state byte at
- * eS200BC50+2. State 8 means "no handler". Otherwise the handler's code address
- * is read from the table at off_813DAB8 (indexed by the raw state byte, as the
- * original does) and called. Returns 1 if no handler was called, 0 if one was. */
+void try_init_link(Rec_try_init_link_link_state *link_state);
+u32 update_rfu_link_status(Rec_try_init_link_link_state *link, u32 caller_r6);
+enum { LINK_SEARCH_DONE = 8 };
 
-/* register form: the handler is entered with r0 = its code address, r1 = the
- * state byte, r4 = 1 and r5 = eS200BC50, which the original sets before the
- * call. C cannot name those entry registers except through this helper. r4 and
- * r5 are restored afterwards, as the original's pop restores them. */
-static void call_state_handler(u32 handler_addr) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    R4 = 1;
-    R5 = A_eS200BC50;
-    GUEST_CALL_ADDR(handler_addr);
-    R4 = saved_r4;
-    R5 = saved_r5; /* state reaches the handler in r1 */
-}
+/* Selectors of off_813DAB8 (a byte offset; the ROM words, in order: 0x0813dac1, 0x0813dadd). */
+enum {
+    RUN_RFU_TRY_INIT_LINK = 0,
+    RUN_RFU_SET_LINK_STATUS_FROM_ID_CHECK = 4,
+};
 
+/* Run the current step of looking for the wireless adapter on the start screen. Returns 1 once the search is over. */
 u32 run_start_screen_state_startScreen_runJumpTable_813DA94(void) {
-    u32 state = LD8(A_eS200BC50 + 2); /* byte_200BC52: current state */
-    if (state == 8) {
-        return 1; /* no handler for this state */
+    Rec_try_init_link_link_state *link = (Rec_try_init_link_link_state *)&eS200BC50;
+    if (link->unk_02 == LINK_SEARCH_DONE) {
+        return 1;
     }
-    call_state_handler(off_813DAB8[state / sizeof(*off_813DAB8)]);
+    switch (link->unk_02) {
+    case RUN_RFU_TRY_INIT_LINK:
+        try_init_link(link);
+        break;
+    case RUN_RFU_SET_LINK_STATUS_FROM_ID_CHECK:
+        update_rfu_link_status(link, 0);
+        break;
+    default: /* past the handler table */
+        break;
+    }
     return 0;
 }
 
+/* startScreen_runJumpTable_813DA94(no arguments) */
 Next startScreen_runJumpTable_813DA94(void) {
+    u32 saved_r6 = R6;
+    u32 saved_r5 = R5;
     R0 = run_start_screen_state_startScreen_runJumpTable_813DA94();
+    R5 = saved_r5;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -8236,11 +8234,11 @@ enum {
 /* Check the ID, store the resulting r6 value in the link record and set the
  * link status byte according to the result of the check.
  * The caller's r6 is returned unchanged. */
-u32 update_rfu_link_status(u32 caller_r6) {
+u32 update_rfu_link_status(Rec_try_init_link_link_state *link, u32 caller_r6) {
     call_rfu_checkIdMatch_result match = call_rfu_checkIdMatch(RFU_CHECK_ID_VALUE);
     u32 status = match.z ? RFU_LINK_STATUS_NO_MATCH : RFU_LINK_STATUS_MATCH;
 
-    match.r5->unk_02 = match.r6;
+    link->unk_02 = match.r6;
     call_rfu_setLinkStatusByte_813D62C(status);
 
     return caller_r6;
@@ -8248,7 +8246,7 @@ u32 update_rfu_link_status(u32 caller_r6) {
 
 /* rfu_setLinkStatusFromIdCheck_813DADC(r5 = link record) -> r6 unchanged; r2 r3 r7 r8 r12 as left by the callees */
 Next rfu_setLinkStatusFromIdCheck_813DADC(void) {
-    R6 = update_rfu_link_status(R6);
+    R6 = update_rfu_link_status(G(Rec_try_init_link_link_state, R5), R6);
     RETURN_TO_CALLER();
 }
 

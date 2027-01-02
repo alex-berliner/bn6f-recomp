@@ -1274,7 +1274,7 @@ Next sprite_projectAndCullLongcall(void) {
 }
 
 /* ── sprite_makeScalable ── */
-ActorSlotResult assign_actor_slot(ObjectSprite *sprite, u32 r2);
+ActorSlotResult assign_actor_slot(ObjectSprite *sprite, u32 entry_word);
 
 #define SCALABLE_OFFSET_MASK 0xFFFFFFF0u /* the low bits of the sprite offset are not part of it */
 
@@ -1294,15 +1294,7 @@ Next sprite_makeScalable(void) {
 }
 
 /* ── battle_assignActorSlotToSprite ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3;
-} call_battle_allocateActorIndex_802FE48_result;
 /* register form: generated wrapper: battle_allocateActorIndex_802FE48 has no typed C interface yet */
-static inline call_battle_allocateActorIndex_802FE48_result call_battle_allocateActorIndex_802FE48(void) {
-    GUEST_CALL(battle_allocateActorIndex_802FE48);
-    return (call_battle_allocateActorIndex_802FE48_result){R0, R1, R2, R3};
-}
 
 enum {
     SPRITE_ACTOR_SLOT_ASSIGNED = 3, /* SpriteFlags bits set while the sprite holds a slot */
@@ -1310,47 +1302,21 @@ enum {
     NO_ACTOR_SLOT = 0xFF
 };
 
-/* Give the sprite a battle actor slot, unless it already has one or none is free.
- *
- * register form: the flags are set here because C and V must stay untouched when the
- * sprite already has a slot, but change when a slot is requested, and the adapters
- * cannot branch. */
-ActorSlotResult assign_actor_slot(ObjectSprite *sprite, u32 r2) {
-    ActorSlotResult result;
-    u32 sprite_flags = LD8((u32)(uintptr_t)sprite + oObjectSprite_OamModeFlags);
+ActorIndexResult allocate_actor_index(void);
 
-    if (sprite_flags & SPRITE_ACTOR_SLOT_ASSIGNED) {
-        result.assigned = 0;
-        result.second_left = SPRITE_ACTOR_SLOT_ASSIGNED;
-        result.third_left = r2;
-        SET_FLAGS_NZ(result.assigned);
-        return result;
+/* Give the sprite a battle actor slot, unless it already has one or none is free. ENTRY_WORD comes back in third_left
+ * if the sprite already has one. */
+ActorSlotResult assign_actor_slot(ObjectSprite *sprite, u32 entry_word) {
+    if ((sprite->OamModeFlags & SPRITE_ACTOR_SLOT_ASSIGNED) != 0) {
+        return (ActorSlotResult){0, SPRITE_ACTOR_SLOT_ASSIGNED, entry_word};
     }
-
-    call_battle_allocateActorIndex_802FE48_result slot = call_battle_allocateActorIndex_802FE48();
-    if (slot.r0 == NO_ACTOR_SLOT) {
-        result.assigned = 0;
-        result.second_left = slot.r1;
-        result.third_left = slot.r2;
-        SET_FLAGS_CMP(slot.r0, NO_ACTOR_SLOT);
-        SET_FLAGS_NZ(result.assigned);
-        return result;
+    ActorIndexResult claimed = allocate_actor_index();
+    if (claimed.slot == NO_ACTOR_SLOT) {
+        return (ActorSlotResult){0, claimed.bitmap, claimed.bit};
     }
-
-    u32 new_flags = LD8((u32)(uintptr_t)sprite + oObjectSprite_OamModeFlags) | SPRITE_ACTOR_SLOT_ASSIGNED;
-    ST8((u32)(uintptr_t)sprite + oObjectSprite_OamModeFlags, new_flags);
-
-    u32 flags3 = LD8((u32)(uintptr_t)sprite + oObjectSprite_OamFlipAffine);
-    flags3 = (flags3 & ~(u32)SPRITE_ACTOR_SLOT_MASK) | (slot.r0 << 1);
-    ST8((u32)(uintptr_t)sprite + oObjectSprite_OamFlipAffine, flags3);
-
-    result.assigned = 1;
-    result.second_left = SPRITE_ACTOR_SLOT_MASK;
-    result.third_left = new_flags;
-    /* slot numbers are small, so the compare and shift leave C and V clear */
-    SET_FLAGS_CMP(0, 1);
-    SET_FLAGS_NZ(result.assigned);
-    return result;
+    sprite->OamModeFlags |= SPRITE_ACTOR_SLOT_ASSIGNED;
+    sprite->OamFlipAffine = (sprite->OamFlipAffine & ~SPRITE_ACTOR_SLOT_MASK) | (claimed.slot << 1);
+    return (ActorSlotResult){1, SPRITE_ACTOR_SLOT_MASK, sprite->OamModeFlags};
 }
 
 /* battle_assignActorSlotToSprite(r5 = sprite) -> r0 = 1 if a slot was assigned */
@@ -1359,6 +1325,7 @@ Next battle_assignActorSlotToSprite(void) {
     R0 = result.assigned;
     R1 = result.second_left;
     R2 = result.third_left;
+    SET_FLAGS_NZ(result.assigned);
     RETURN_TO_CALLER();
 }
 
@@ -1368,6 +1335,7 @@ Next loc_8002D22(void) {
     R0 = result.assigned;
     R1 = result.second_left;
     R2 = result.third_left;
+    SET_FLAGS_NZ(result.assigned);
     RETURN_POP_FRAME(1u << 5);
 }
 

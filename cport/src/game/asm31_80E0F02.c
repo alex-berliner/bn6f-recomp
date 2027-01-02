@@ -55960,7 +55960,7 @@ static inline void call_object_setAnimation_battleAi_spawnTempAttackObjectStep_8
     set_object_animation_object_setAnimation(object, animation);
 }
 
-AiDispatchRegs run_ai_handler_battle_RunObjectActorEndHandler_8011450(BattleObject *battle_object);
+AiDispatchRegs run_ai_handler_battle_RunObjectActorEndHandler_8011450(BattleObject *object);
 typedef struct {
     u32 dispatchValue, soundParam;
 } call_battle_RunObjectActorEndHandler_8011450_result;

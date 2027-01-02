@@ -1324,68 +1324,107 @@ Next battle_initAIChipQueueList(void) {
 }
 
 /* ── battle_callAIDispatch_8046818 ── */
-#define AI_SLOT_COUNT  5
-#define AI_SLOT_ACTIVE 1
+void dispatch_weather_comp_handler(BattleObject *obj, BattleObject *weather_state, u32 *first_update_value,
+                                   u32 *second_update_value);
+void dispatch_object_state_battle_dispatchObjectState_811E024(S2008450 *object, u32 *palette_record, u32 *last_value);
+u32 dispatch_ai_state(S2008450 *obj, BattleObject *object_addr, u32 *palette_record, u32 *last_sub_frame);
+SpriteUpdateResult update_scenario_effect(BattleObject *object, SpriteUpdateResult update);
+void dispatch_cur_state_action(S2008450 *battleObject, u32 *last_param, u32 *last_address);
+SpriteUpdateResult run_object_mode_handler(BattleObject *object, SpriteUpdateResult kept);
+void dispatch_gui_sprite_substate(BattleObject *obj, u32 *paletteRecord, u32 *lastSubFrame);
+void run_object_handler_battleObject_dispatchSpriteInitByMode_811E61C(S2008450 *object, u32 *palette_record,
+                                                                      u32 *left_over);
+void dispatch_by_state_e_dispatchByState(BattleObject *object, u32 object_address, u32 *palette_record,
+                                         u32 *last_sub_frame);
+void dispatch_sprite_update(S2008450 *object, u32 *last_param, u32 *last_address);
+void update_sprite65(S2008450 *object, u32 *palette_record, u32 *last_sub_frame);
+void init_kind23_variant(BattleObject *object, u32 *last_param, u32 *last_address);
+void dispatch_object_kind23(S2008450 *object, u32 *last_param, u32 *last_address);
+enum { DISPLAY_OBJECT_COUNT = 5, DISPLAY_OBJECT_IN_USE = 1 };
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r12;
-} SavedRegs_battle_callAIDispatch_8046818;
+/* Selectors of off_804679C (an index; the ROM words, in order: 0x0811df1d, 0x0811e025, 0x0811e169, 0x0811e249, 0x0811e361, 0x00000000, 0x0811e419, 0x00000000, 0x0811e57d, 0x0811e61d, 0x0811e6c1, 0x0811e7d5, 0x0811e859, 0x0811e915, 0x0811e9a1). */
+enum {
+    RUN_BATTLE_DISPATCH_WEATHER_COMP_HANDLER = 0,
+    RUN_BATTLE_DISPATCH_OBJECT_STATE = 1,
+    RUN_BATTLE_AI_STATE_DISPATCH_STATE_MACHINE = 2,
+    RUN_BATTLE_DISPATCH_SCENARIO_EFFECT = 3,
+    RUN_BATTLE_OBJECT_DISPATCH_CUR_STATE_ACTION = 4,
+    RUN_OBJECT_DISPATCH_MODE_HANDLER = 6,
+    RUN_BATTLE_OBJECT_DISPATCH_GUI_SPRITE_SUBSTATE = 8,
+    RUN_BATTLE_OBJECT_DISPATCH_SPRITE_INIT_BY_MODE = 9,
+    RUN_E_DISPATCH_BY_STATE = 10,
+    RUN_SPRITE_DISPATCH_UPDATE = 11,
+    RUN_OBJECT_DISPATCH_KIND23_SPRITE65 = 12,
+    RUN_OBJECT_INIT_KIND23_VARIANT = 13,
+    RUN_OBJECT_DISPATCH_KIND23_SPRITE67 = 14,
+};
 
-/* register form: the original keeps its caller's r4-r9/r12 on the stack and
- * restores them on exit, and the AI handlers run with r4 = entry r8 and
- * r6 = entry r12. Handlers may change r4/r6, and that persists between
- * iterations, so the guest registers have to be set and restored here. */
-static void enter_dispatch(SavedRegs_battle_callAIDispatch_8046818 *saved) {
-    saved->r4 = R4;
-    saved->r5 = R5;
-    saved->r6 = R6;
-    saved->r7 = R7;
-    saved->r8 = R8;
-    saved->r9 = R9;
-    saved->r12 = R12;
-    R4 = R8;
-    R6 = R12;
-}
-
-/* register form: give back the caller's registers, as the original's final pops do */
-static void leave_dispatch(const SavedRegs_battle_callAIDispatch_8046818 *saved) {
-    R4 = saved->r4;
-    R5 = saved->r5;
-    R6 = saved->r6;
-    R7 = saved->r7;
-    R8 = saved->r8;
-    R9 = saved->r9;
-    R12 = saved->r12;
-}
-
-/* register form: the AI handlers take the slot pointer in r5 and the slot index in r7,
- * and see N/Z of the handler table offset */
-static void call_ai_handler(u32 handler, u8 *slot, u32 index) {
-    R5 = (u32)(uintptr_t)slot;
-    R7 = index;
-    SET_FLAGS_NZ((u32)LD8((u32)(uintptr_t)slot + 1) << 2);
-    GUEST_CALL_ADDR(handler);
-}
-
-/* Run the AI handler of every active slot in the 5-entry AI table. */
+/* Run the update handler of each of the five display objects that is in use. Index picks the handler. */
 void run_ai_dispatch(void) {
-    SavedRegs_battle_callAIDispatch_8046818 saved;
-    u8 *slot = byte_2011860;
-    u32 index;
-
-    enter_dispatch(&saved);
-    for (index = 0; index < AI_SLOT_COUNT; index++) {
-        if (*slot & AI_SLOT_ACTIVE) {
-            u32 handler = off_804679C[slot[1]];
-            call_ai_handler(handler, slot, index);
+    /* what the handlers leave in these is not read after the call */
+    u32 first_update_value = 0;
+    u32 second_update_value = 0;
+    SpriteUpdateResult before = {0};
+    SpriteUpdateResult kept = {0};
+    S2008450 *objects = (S2008450 *)byte_2011860;
+    for (S2008450 *object = objects; object < objects + DISPLAY_OBJECT_COUNT; object++) {
+        if ((object->Flags & DISPLAY_OBJECT_IN_USE) == 0) {
+            continue;
         }
-        slot += 88;
+        switch (object->Index) {
+        case RUN_BATTLE_DISPATCH_WEATHER_COMP_HANDLER:
+            dispatch_weather_comp_handler((BattleObject *)object, (BattleObject *)eWeatherCompState,
+                                          &first_update_value, &second_update_value);
+            break;
+        case RUN_BATTLE_DISPATCH_OBJECT_STATE:
+            dispatch_object_state_battle_dispatchObjectState_811E024(object, &first_update_value, &second_update_value);
+            break;
+        case RUN_BATTLE_AI_STATE_DISPATCH_STATE_MACHINE:
+            dispatch_ai_state(object, (BattleObject *)object, &first_update_value, &second_update_value);
+            break;
+        case RUN_BATTLE_DISPATCH_SCENARIO_EFFECT:
+            update_scenario_effect((BattleObject *)object, before);
+            break;
+        case RUN_BATTLE_OBJECT_DISPATCH_CUR_STATE_ACTION:
+            dispatch_cur_state_action(object, &first_update_value, &second_update_value);
+            break;
+        case RUN_OBJECT_DISPATCH_MODE_HANDLER:
+            run_object_mode_handler((BattleObject *)object, kept);
+            break;
+        case RUN_BATTLE_OBJECT_DISPATCH_GUI_SPRITE_SUBSTATE:
+            dispatch_gui_sprite_substate((BattleObject *)object, &first_update_value, &second_update_value);
+            break;
+        case RUN_BATTLE_OBJECT_DISPATCH_SPRITE_INIT_BY_MODE:
+            run_object_handler_battleObject_dispatchSpriteInitByMode_811E61C(object, &first_update_value,
+                                                                             &second_update_value);
+            break;
+        case RUN_E_DISPATCH_BY_STATE:
+            dispatch_by_state_e_dispatchByState((BattleObject *)object, (uintptr_t)object, &first_update_value,
+                                                &second_update_value);
+            break;
+        case RUN_SPRITE_DISPATCH_UPDATE:
+            dispatch_sprite_update(object, &first_update_value, &second_update_value);
+            break;
+        case RUN_OBJECT_DISPATCH_KIND23_SPRITE65:
+            update_sprite65(object, &first_update_value, &second_update_value);
+            break;
+        case RUN_OBJECT_INIT_KIND23_VARIANT:
+            init_kind23_variant((BattleObject *)object, &first_update_value, &second_update_value);
+            break;
+        case RUN_OBJECT_DISPATCH_KIND23_SPRITE67:
+            dispatch_object_kind23(object, &first_update_value, &second_update_value);
+            break;
+        default: /* past the handler table */
+            break;
+        }
     }
-    leave_dispatch(&saved);
 }
 
+/* battle_callAIDispatch_8046818(no arguments) */
 Next battle_callAIDispatch_8046818(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     run_ai_dispatch();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -6718,39 +6757,107 @@ Next rfu_dispatchThenCheckS200BC50Byte5_8049704(void) {
 }
 
 /* ── chatbox_dispatchStateHandler_804971C ── */
-/* chatbox_dispatchStateHandler_804971C: chatbox state dispatch.
- *
- * r5 points to the chatbox work area; the byte at offset 1 is the current
- * state, used as a raw byte offset into the thumb handler jump table at
- * off_8049730. The original loads the selected handler address and does
- * `mov lr, pc; bx r0`, so the callee is entered with r0 = its own address
- * and r1 = the state byte, while r2 and r4-r12 pass through untouched.
- * The push/pop of r4-r7 need not be reproduced: the callee preserves them
- * per the ABI, so r4-r7 simply flow through to the caller, and the
- * handler's results (r3, r8-r12, c, v) are what this function leaves
- * behind in the guest registers for its caller.
- */
+void run_battle_screen_setup(SubMenu *menu, u32 caller_value, u32 text_param);
+void fade_out_then_init(u32 script_context, SubMenu *module);
+void chatbox_gated_init(BattleObject *obj);
+void run_chip_select_menu(Rec_chip_select_cursor_move_menu *menu, u32 sound_param, u32 script_param);
+void battle_wait_chatbox_then_init(BattleWaitModuleState *state);
+void init_battle_module_state(SubMenu *module_state);
+void chatbox_update_input(SubMenu *menu);
+void battle_pre_init_setup(BattlePreInitState *state);
+void init_battle_work_area_battle_workInit_80498D4(BattleObject *work);
+void init_battle_module(SubMenu *modulePtr);
+void chip_select_run_state_step(ChipSelectMenu *menu, u32 sound_param, u32 chatbox_value, u32 script_extra_arg);
+void battle_setup_start_transition(SubMenu *menu);
+void battle_beginSetup_body(SubMenu *module_state);
+void chatbox_step_state(Chatbox *chatbox);
+void battle_setupBegin_body(BattleSetupState *state);
+void close_chatbox_after_fade(Rec_init_battle_scene_sub_8129248_state_r5 *chatbox, u32 caller_word_a, u32 caller_word_b,
+                              u32 caller_high_a, u32 caller_high_b, u32 caller_high_c, u32 caller_high_d);
 
-/* Call the selected chatbox state handler through its code address.
- * Register form: indirect call through a jump-table address (the original's
- * `mov lr, pc; bx r0`), which no generated wrapper covers. The callee is
- * entered with r0 = handler address and r1 = state byte, matching the
- * original dispatch; its register and flag results stay in the guest state. */
-static void call_chatbox_state_handler(u32 handler, u32 state) {
-    R0 = handler;
-    R1 = state;
-    GUEST_CALL_ADDR(handler);
+/* Selectors of off_8049730 (a byte offset; the ROM words, in order: 0x08049771, 0x080497d1, 0x080497ef, 0x08049809, 0x08049845, 0x0804986f, 0x08049889, 0x080498ab, 0x080498d5, 0x080498e5, 0x080498f9, 0x08049935, 0x0804996b, 0x08049985, 0x080499af, 0x080499cf). */
+enum {
+    RUN_SCENE_ENTER = 0,
+    RUN_BATTLE_FADE_OUT_THEN_INIT_MODULE = 4,
+    RUN_CHATBOX_GATED_SUBSTATE_STEP = 8,
+    RUN_SUBMENU_HANDLE_INPUT_AND_DRAW = 12,
+    RUN_BATTLE_WAIT_CHATBOX_THEN_INIT = 16,
+    RUN_INIT_BATTLE_MODULE = 20,
+    RUN_CHATBOX_INPUT_HANDLER = 24,
+    RUN_BATTLE_PRE_INIT_SETUP_STATE = 28,
+    RUN_BATTLE_WORK_INIT = 32,
+    RUN_BATTLE_INIT_MODULE_WAIT_CHATBOX_FLAG = 36,
+    RUN_CHIP_SELECT_RUN_STATE_STEP_ONCE = 40,
+    RUN_BATTLE_SETUP_START_TRANSITION = 44,
+    RUN_BATTLE_BEGIN_SETUP = 48,
+    RUN_CHATBOX_STEP_STATE = 52,
+    RUN_BATTLE_SETUP_BEGIN = 56,
+    RUN_CHATBOX_CLOSE_FADE_HANDLER = 60,
+};
+
+/* Run the handler of the current scene state. The selector is a byte offset into the handler table. */
+static void chatbox_dispatch(SubMenu *scene, u32 sound_param, u32 caller_value, u32 caller_word_a, u32 caller_word_b,
+                             u32 text_param, u32 caller_high_b, u32 caller_high_c, u32 caller_high_d) {
+    switch (scene->JumpOffset01) {
+    case RUN_SCENE_ENTER:
+        run_battle_screen_setup(scene, caller_value, text_param);
+        break;
+    case RUN_BATTLE_FADE_OUT_THEN_INIT_MODULE:
+        fade_out_then_init(caller_value, scene);
+        break;
+    case RUN_CHATBOX_GATED_SUBSTATE_STEP:
+        chatbox_gated_init((BattleObject *)scene);
+        break;
+    case RUN_SUBMENU_HANDLE_INPUT_AND_DRAW:
+        run_chip_select_menu((Rec_chip_select_cursor_move_menu *)scene, sound_param, text_param);
+        break;
+    case RUN_BATTLE_WAIT_CHATBOX_THEN_INIT:
+        battle_wait_chatbox_then_init((BattleWaitModuleState *)scene);
+        break;
+    case RUN_INIT_BATTLE_MODULE:
+        init_battle_module_state(scene);
+        break;
+    case RUN_CHATBOX_INPUT_HANDLER:
+        chatbox_update_input(scene);
+        break;
+    case RUN_BATTLE_PRE_INIT_SETUP_STATE:
+        battle_pre_init_setup((BattlePreInitState *)scene);
+        break;
+    case RUN_BATTLE_WORK_INIT:
+        init_battle_work_area_battle_workInit_80498D4((BattleObject *)scene);
+        break;
+    case RUN_BATTLE_INIT_MODULE_WAIT_CHATBOX_FLAG:
+        init_battle_module(scene);
+        break;
+    case RUN_CHIP_SELECT_RUN_STATE_STEP_ONCE:
+        chip_select_run_state_step((ChipSelectMenu *)scene, sound_param, caller_value, text_param);
+        break;
+    case RUN_BATTLE_SETUP_START_TRANSITION:
+        battle_setup_start_transition(scene);
+        break;
+    case RUN_BATTLE_BEGIN_SETUP:
+        battle_beginSetup_body(scene);
+        break;
+    case RUN_CHATBOX_STEP_STATE:
+        chatbox_step_state((Chatbox *)scene);
+        break;
+    case RUN_BATTLE_SETUP_BEGIN:
+        battle_setupBegin_body((BattleSetupState *)scene);
+        break;
+    case RUN_CHATBOX_CLOSE_FADE_HANDLER:
+        close_chatbox_after_fade((Rec_init_battle_scene_sub_8129248_state_r5 *)scene, caller_word_a, caller_word_b,
+                                 text_param, caller_high_b, caller_high_c, caller_high_d);
+        break;
+    default: /* past the handler table */
+        break;
+    }
 }
 
-/* Read the chatbox state and tail-jump to that state's handler. */
-static void chatbox_dispatch(Rec_chatbox_dispatch_ctx *ctx) {
-    u32 state = ctx->unk_01;
-    u32 handler = off_8049730[state / sizeof(*off_8049730)];
-    call_chatbox_state_handler(handler, state);
-}
-
+/* chatbox_dispatchStateHandler_804971C(r5 = scene) */
 Next chatbox_dispatchStateHandler_804971C(void) {
-    chatbox_dispatch(G(Rec_chatbox_dispatch_ctx, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r11 = R11;
+    chatbox_dispatch(G(SubMenu, R5), R2, R4, R6, R7, R8, R9, R11, R12);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, R8 = saved_r8, R9 = saved_r9, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 
@@ -7148,9 +7255,9 @@ enum {
     MODULE_STATE_CHATBOX_CLEAR = 0x28 /* state stored when that bit is clear */
 };
 
-void init_battle_module(Rec_init_battle_module_modulePtr *modulePtr) {
+void init_battle_module(SubMenu *modulePtr) {
     if (chatbox_mask_eFlags(CHATBOX_WAIT_FLAG_MASK) == 0) {
-        modulePtr->unk_01 = MODULE_STATE_CHATBOX_CLEAR;
+        modulePtr->JumpOffset01 = MODULE_STATE_CHATBOX_CLEAR;
     }
 
     battle_module_init((SubMenu *)modulePtr);
@@ -7158,7 +7265,7 @@ void init_battle_module(Rec_init_battle_module_modulePtr *modulePtr) {
 
 Next battle_initModuleWaitChatboxFlag_80498E4(void) {
     u32 saved_r5 = R5;
-    init_battle_module(G(Rec_init_battle_module_modulePtr, R5));
+    init_battle_module(G(SubMenu, R5));
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }
@@ -7960,68 +8067,42 @@ Next sub_8049DDC(void) {
 }
 
 /* ── cb_8049E04 ── */
-/* cb_8049E04: phase-step dispatcher for the E-Reader battle screens.
- *
- * eS200A290 holds the current phase byte. This callback indexes the jump
- * table at off_8049E18 with it and calls the matching handler
- * (chatbox_initNewScreen_8049E28 / submenu_resetVideoDuringFade / chatbox_dispatchSubstateStep_8049E84), passing the
- * phase byte in r1 and a pointer to the phase byte in r5. The handler also
- * sees the dispatcher's own table entry in r0, exactly as the original's
- * "ldr r0,[table,phase]; mov lr,pc; bx r0" leaves the register file.
- * r4-r7 are callee-saved and restored by the trailing pop {r4-r7,pc};
- * r8-r12 end as the handler left them. */
+void init_chatbox_new_screen(ScreenStateRecord *screen);
+void reset_video_during_fade(void);
+void dispatch_chatbox_substate(ChatboxSequenceRecord *record, u32 record_address, u32 script_context, u32 sound_param,
+                               u32 script_extra);
 
-/* r8-r12 as the handler leaves them (r4-r7 come back unchanged). */
-struct cb_8049E04_tail {
-    u32 r8;
-    u32 r9;
-    u32 r10;
-    u32 r11;
-    u32 r12;
+/* Selectors of off_8049E18 (a byte offset; the ROM words, in order: 0x08049e29, 0x08049e5d, 0x08049e85). */
+enum {
+    RUN_CHATBOX_INIT_NEW_SCREEN = 0,
+    RUN_SUBMENU_RESET_VIDEO_DURING_FADE = 4,
+    RUN_CHATBOX_DISPATCH_SUBSTATE_STEP = 8,
 };
 
-/* register form: indirect call through the phase jump table. The handler
- * runs on the live guest register file: r0 = its own table entry (thumb bit
- * set), r1 = phase byte, r5 = &phase byte, with r2/r4/r10 and every other
- * register passed through untouched. Afterwards r4-r7 are put back the way
- * the original's pop {r4-r7,pc} does, and r8-r12 are collected as results. */
-static struct cb_8049E04_tail call_phase_handler_cb_8049E04(u32 handler, u32 phase, u32 r4in, u32 r5in, u32 r6in,
-                                                            u32 r7in, u32 r10in) {
-    R0 = handler;
-    R1 = phase;
-    R5 = A_eS200A290;
-    R10 = r10in;
-    GUEST_CALL_ADDR(handler);
-
-    /* pop {r4-r7,pc}: the saved low registers come back unchanged. */
-    R4 = r4in;
-    R5 = r5in;
-    R6 = r6in;
-    R7 = r7in;
-
-    struct cb_8049E04_tail out;
-    out.r8 = R8;
-    out.r9 = R9;
-    out.r10 = R10;
-    out.r11 = R11;
-    out.r12 = R12;
-    return out;
+/* Run the handler of the current step of the chatbox screen; the step is a byte offset. */
+static void cb_8049E04_body(u32 sound_param, u32 script_context, u32 script_extra) {
+    ScreenStateRecord *record = (ScreenStateRecord *)&eS200A290;
+    switch (eS200A290) {
+    case RUN_CHATBOX_INIT_NEW_SCREEN:
+        init_chatbox_new_screen(record);
+        break;
+    case RUN_SUBMENU_RESET_VIDEO_DURING_FADE:
+        reset_video_during_fade();
+        break;
+    case RUN_CHATBOX_DISPATCH_SUBSTATE_STEP:
+        dispatch_chatbox_substate((ChatboxSequenceRecord *)record, (uintptr_t)record, script_context, sound_param,
+                                  script_extra);
+        break;
+    default: /* past the handler table */
+        break;
+    }
 }
 
-/* Typed body: pick the handler for the current phase and run it. */
-static struct cb_8049E04_tail cb_8049E04_body(u32 r4in, u32 r5in, u32 r6in, u32 r7in, u32 r10in) {
-    u32 phase = eS200A290;
-    u32 handler = off_8049E18[phase / sizeof(*off_8049E18)];
-    return call_phase_handler_cb_8049E04(handler, phase, r4in, r5in, r6in, r7in, r10in);
-}
-
+/* cb_8049E04(no arguments) */
 Next cb_8049E04(void) {
-    struct cb_8049E04_tail out = cb_8049E04_body(R4, R5, R6, R7, R10);
-    R8 = out.r8;
-    R9 = out.r9;
-    R10 = out.r10;
-    R11 = out.r11;
-    R12 = out.r12;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    cb_8049E04_body(R2, R4, R8);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -8066,12 +8147,6 @@ static inline void call_resetAllGraphicsState_8005F40_chatbox_initNewScreen_8049
 void build_text_records(void);
 u32 load_sprite_block_and_count(SpriteBlockObject *object);
 
-/* layout as this function uses it: the state machine bytes at the start of the screen's object */
-typedef struct {
-    u8 State;
-    u8 SubState;
-} ScreenStateRecord;
-
 enum {
     NEW_SCREEN_LCD_CONTROL = 0x40,
     NEW_SCREEN_OVERLAY_PALETTE = 0x11,
@@ -8080,7 +8155,7 @@ enum {
 
 /* Set up the chatbox for a new screen: reset the display and graphics, rebuild the
  * text record table and load the sprite tiles, then restart the chatbox state. */
-static void init_chatbox_new_screen(ScreenStateRecord *screen) {
+void init_chatbox_new_screen(ScreenStateRecord *screen) {
     call_chatbox_8040818_chatbox_initNewScreen_8049E28();
 
     call_SetRenderInfoLCDControl_chatbox_initNewScreen_8049E28(NEW_SCREEN_LCD_CONTROL);
@@ -8159,7 +8234,7 @@ static inline void call_submenu_restoreSnapshot(void) {
 /* Clear the submenu's video state and restore the saved snapshot.
  * Does nothing if IsScreenFadeActive returns with Z set.
  * The result registers and flags are whatever the last callee left behind. */
-static void reset_video_during_fade(void) {
+void reset_video_during_fade(void) {
     if (call_IsScreenFadeActive_submenu_resetVideoDuringFade()) {
         return;
     }
@@ -8194,12 +8269,6 @@ enum {
     STEP_UPDATE_SCENE = 0x20
 };
 
-/* layout as this function uses it: the start of the record shared by the step handlers */
-typedef struct {
-    u8 unk_00;
-    u8 Substate; /* current step, as a byte offset into the handler table */
-} ChatboxSequenceRecord;
-
 void init_overlay_scene(SubMenu *menu, u32 text_param);
 void screen_fade_update_tick(u32 script_context, u32 work_address, ScreenFadeWork *work, u32 text_param);
 void consume_use_then_run_8049F70(ChatboxStepRecord *object, u8 *object_addr, u32 text_param);
@@ -8212,8 +8281,8 @@ void update_scene_804A078(const SceneUpdateRecord *scene, u8 *scene_addr, u32 te
 
 /* Run the current step of the chatbox / scene / fade sequence.
  * Each handler views the same record through its own layout. */
-static void dispatch_chatbox_substate(ChatboxSequenceRecord *record, u32 record_address, u32 script_context,
-                                      u32 sound_param, u32 script_extra) {
+void dispatch_chatbox_substate(ChatboxSequenceRecord *record, u32 record_address, u32 script_context, u32 sound_param,
+                               u32 script_extra) {
     switch (record->Substate) {
     case STEP_INIT_OVERLAY_SCENE:
         init_overlay_scene((SubMenu *)record, script_extra);
@@ -13107,51 +13176,37 @@ Next t3_loadTextWindowTiles(void) {
 }
 
 /* ── battle_dispatchJumpByActorSlotAndAction_804C404 ── */
-/* Tables used by the jump/blink dispatcher (addresses from the disassembly). */
-#define SLOT_RECORD_TABLE A_byte_804C3F0 /* one 0x14-byte record per actor slot */
-#define SLOT_RECORD_SIZE  0x14
-#define HANDLER_TABLE     A_off_804C420 /* one entry per action; indexed by raw byte offset */
+void setup_battle_blur(BlurEffectObject *effect, u32 effect_address,
+                       Rec_battle_render_setBlurAndAnimUpdate_sprite *sprite);
+u32 battle_render_setBlurAndAnimUpdate(u32 blur_obj, Rec_battle_render_setBlurAndAnimUpdate_sprite *sprite);
 
-/* register form: indirect call through the action-handler table. The original
- * wraps the call in push/pop {r4-r7}, so the handler may clobber those
- * registers even though this function must preserve them, while the handler's
- * results in r2 and r8-r12 stay live and become this function's outputs.
- * The handlers are entered with r0 = their own table entry, r1 = the action
- * selector, r5 = actor block, r7 = the slot's record, r10 = battle context. */
-static void call_action_handler(u32 handler, u32 action, u32 actorPtr, u32 record, u32 battleCtxR10) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+/* Selectors of off_804C420 (a byte offset; the ROM words, in order: 0x0804c43d, 0x0804c479). */
+enum {
+    RUN_BATTLE_RENDER_START_BLUR_EFFECT = 0,
+    RUN_BATTLE_RENDER_SET_BLUR_AND_ANIM_UPDATE = 4,
+};
 
-    R0 = handler;
-    R1 = action;
-    R5 = actorPtr;
-    R7 = record;
-    R10 = battleCtxR10;
-    GUEST_CALL_ADDR(handler);
-
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* Run the blur effect's current step for the sprite in its slot. */
+static void dispatch_actor_jump(Rec_dispatch_actor_jump_actorPtr *sprite) {
+    Rec_battle_render_setBlurAndAnimUpdate_sprite *blur =
+        (Rec_battle_render_setBlurAndAnimUpdate_sprite *)(uintptr_t)A_byte_804C3F0 + sprite->unk_0C;
+    switch (sprite->unk_10) {
+    case RUN_BATTLE_RENDER_START_BLUR_EFFECT:
+        setup_battle_blur((BlurEffectObject *)sprite, (uintptr_t)sprite, blur);
+        break;
+    case RUN_BATTLE_RENDER_SET_BLUR_AND_ANIM_UPDATE:
+        battle_render_setBlurAndAnimUpdate((uintptr_t)sprite, blur);
+        break;
+    default: /* past the handler table */
+        break;
+    }
 }
 
-/* Dispatch one actor's jump/blink update: pick the slot's record and the
- * handler for the actor's current action, then call it. */
-static void dispatch_actor_jump(Rec_dispatch_actor_jump_actorPtr *actorPtr, u32 battleCtxR10) {
-    u32 slot = actorPtr->unk_0C;
-    u32 action = actorPtr->unk_10;
-    u32 record = SLOT_RECORD_TABLE + slot * SLOT_RECORD_SIZE;
-    /* The table is indexed by the raw action byte, not by word index. */
-    u32 handler = LD32(HANDLER_TABLE + action);
-
-    call_action_handler(handler, action, (uintptr_t)actorPtr, record, battleCtxR10);
-}
-
-/* battle_dispatchJumpByActorSlotAndAction_804C404
- * inputs: r5 = actor block, r10 = battle context (lr is only the return
- * address, which RETURN_TO_CALLER() handles). Outputs r2, r8-r12 are whatever
- * the chosen handler leaves behind. */
+/* battle_dispatchJumpByActorSlotAndAction_804C404(r5 = the object) */
 Next battle_dispatchJumpByActorSlotAndAction_804C404(void) {
-    dispatch_actor_jump(G(Rec_dispatch_actor_jump_actorPtr, R5), R10);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    dispatch_actor_jump(G(Rec_dispatch_actor_jump_actorPtr, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -13175,12 +13230,6 @@ Next clearRenderFlags(void) {
 }
 
 /* ── battle_render_startBlurEffect_804C43C ── */
-/* The object the blur effect belongs to; layout as this function uses it. */
-typedef struct {
-    u8 pad_00[0x10];
-    u8 State;
-} BlurEffectObject;
-
 enum {
     BLUR_GFX_VRAM_DEST = 0x600CB00,
     BLUR_GFX_SIZE = 0x4C0,
@@ -13196,8 +13245,8 @@ u32 battle_render_setBlurAndAnimUpdate(u32 blur_obj, Rec_battle_render_setBlurAn
 /* Battle "blur" (afterimage) effect setup, used when a blur/ghost state starts:
  * queues the effect's graphics, sets up BG3 and the window layers, and runs the
  * first blur/animation update. */
-static void setup_battle_blur(BlurEffectObject *effect, u32 effect_address,
-                              Rec_battle_render_setBlurAndAnimUpdate_sprite *sprite) {
+void setup_battle_blur(BlurEffectObject *effect, u32 effect_address,
+                       Rec_battle_render_setBlurAndAnimUpdate_sprite *sprite) {
     /* Queue the effect's tiles for transfer to VRAM. */
     queue_eight_word_transfer(A_BlurEffectGFX, BLUR_GFX_VRAM_DEST, BLUR_GFX_SIZE);
 
@@ -14006,91 +14055,53 @@ Next battle_initBackgroundCountdown_804C844(void) {
 }
 
 /* ── bgEffect_tickFullScreenBackground_804CA90 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    bool c;
-} call_CopyWords_result;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result){CARRY_FLAG()};
-}
+FullScreenBgResult setup_full_screen_battle_background(Rec_setup_full_screen_battle_background_state *state,
+                                                       const u32 *window_request);
+FullScreenBgResult show_full_screen_background(Rec_setup_full_screen_battle_background_state *object);
+void empty_hook(void);
+OWPlayerCoords read_ow_player_coords(void);
+enum { FOLLOW_PLAYER = 1 };
 
-typedef struct {
-    u32 r0, r1, r2, r3;
-} call_ReadOWPlayerObjectCoords_result;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result){R0, R1, R2, R3};
-}
+/* Selectors of off_804CAD0 (a byte offset; the ROM words, in order: 0x0804cb0d, 0x0804cb65, 0x0804cba1). */
+enum {
+    RUN_T3_SETUP_FULL_SCREEN_BATTLE_BACKGROUND = 0,
+    RUN_T3_SHOW_FULL_SCREEN_BACKGROUND = 4,
+    RUN_NULLSUB = 8,
+};
 
-#define BG_PARAMS_SIZE        0x28
-#define BG_PARAMS_MODE        0x18 /* 1: take the position from the overworld player */
-#define BG_PARAMS_X           0x18 /* in the stack copy, overwritten with the player's X */
-#define BG_PARAMS_Y           0x1C
-#define BG_PARAMS_Z           0x20
-#define BG_MODE_FOLLOW_PLAYER 1
-#define BG_SAVED_REGS_SIZE    0x14 /* stack space of the original's push {r4-r7,lr} */
-
-/* Run one step handler of the background effect.
- * The handler takes its parameter block in r7. */
-static void call_background_handler(
-    u32 handler, u32 tableOffset,
-    u32 params) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = tableOffset;
-    R7 = params;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* Pick the object's background parameter block and run its current step
- * (set up, show, or nothing). A player-following block is first copied to the
- * stack and given the overworld player's position. */
-/* register form: the stack copy's guest address is passed to the handler in r7,
- * the handler may change r4-r7, and it may pass the flags through to the caller */
+/* Run the handler of the full screen background's state (a byte offset into the handler table). A background that follows
+ * the player gets a copy of its settings with the player's position. */
 static void update_full_screen_background(Rec_update_full_screen_background_object *object) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-    SP -= BG_SAVED_REGS_SIZE + BG_PARAMS_SIZE;
-
-    Rec_byte_804C860 *params = G(Rec_byte_804C860, A_byte_804C860 + LD8((u32)(uintptr_t)object + 0xC) * BG_PARAMS_SIZE);
-    u32 mode = LD32((u32)(uintptr_t)params + BG_PARAMS_MODE);
-
-    if (mode == BG_MODE_FOLLOW_PLAYER) {
-        call_CopyWords((u32)(uintptr_t)params, SP, BG_PARAMS_SIZE);
-        params = G(Rec_byte_804C860, SP);
-
-        call_ReadOWPlayerObjectCoords_result player = call_ReadOWPlayerObjectCoords();
-        ST32((u32)(uintptr_t)params + BG_PARAMS_X, player.r0);
-        ST32((u32)(uintptr_t)params + BG_PARAMS_Y, player.r1);
-
-        /* the block's Z is an offset from the player's Z */
-        u32 zOffset = LD32((u32)(uintptr_t)params + BG_PARAMS_Z);
-        ST32((u32)(uintptr_t)params + BG_PARAMS_Z, zOffset + player.r2);
-        SET_FLAGS_ADD(zOffset, player.r2);
-    } else {
-        SET_FLAGS_CMP(mode, BG_MODE_FOLLOW_PLAYER);
+    Rec_byte_804C860 *settings = &byte_804C860[object->unk_0C];
+    Rec_byte_804C860 at_player;
+    if (settings->unk_18 == FOLLOW_PLAYER) {
+        OWPlayerCoords player = read_ow_player_coords();
+        at_player = *settings;
+        at_player.unk_18 = player.x;
+        at_player.unk_1C = player.y;
+        at_player.unk_20 += player.z; /* an offset from the player's height */
+        settings = &at_player;
     }
-
-    u32 step = LD8((u32)(uintptr_t)object + 0x10); /* byte offset into the handler table */
-    call_background_handler(LD32(A_off_804CAD0 + step), step, (u32)(uintptr_t)params);
-
-    SP += BG_SAVED_REGS_SIZE + BG_PARAMS_SIZE;
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+    switch (object->unk_10) {
+    case RUN_T3_SETUP_FULL_SCREEN_BATTLE_BACKGROUND:
+        setup_full_screen_battle_background((Rec_setup_full_screen_battle_background_state *)object, (u32 *)settings);
+        break;
+    case RUN_T3_SHOW_FULL_SCREEN_BACKGROUND:
+        show_full_screen_background((Rec_setup_full_screen_battle_background_state *)object);
+        break;
+    case RUN_NULLSUB:
+        empty_hook();
+        break;
+    default: /* past the handler table */
+        break;
+    }
 }
 
-/* bgEffect_tickFullScreenBackground_804CA90(r5 = background effect object) */
+/* bgEffect_tickFullScreenBackground_804CA90(r5 = the background) */
 Next bgEffect_tickFullScreenBackground_804CA90(void) {
+    u32 saved_r5 = R5, saved_r7 = R7;
     update_full_screen_background(G(Rec_update_full_screen_background_object, R5));
+    R5 = saved_r5, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -14132,8 +14143,8 @@ enum {
 
 /* Set up the full-screen battle background: load its tiles and palette, point a background
  * layer at it with no scroll, open the window described by window_request and show the picture. */
-static FullScreenBgResult setup_full_screen_battle_background(Rec_setup_full_screen_battle_background_state *state,
-                                                              const u32 *window_request) {
+FullScreenBgResult setup_full_screen_battle_background(Rec_setup_full_screen_battle_background_state *state,
+                                                       const u32 *window_request) {
     queue_eight_word_transfer(A_gfxData_86A34C0, FULL_SCREEN_BG_TILE_VRAM, FULL_SCREEN_BG_TILE_BYTES);
     queue_eight_word_transfer(A_fullScreenBattleBgPalette_86A3480 + state->unk_0D * FULL_SCREEN_BG_PALETTE_BYTES,
                               A_byte_3001B00, FULL_SCREEN_BG_PALETTE_BYTES);
@@ -14199,7 +14210,7 @@ Next t3_showFullScreenBackground(void) {
 
 /* ── nullsub_804CBA0 ── */
 /* Empty hook: does nothing in the original game (it only saves and restores registers). */
-static void empty_hook(void) {
+void empty_hook(void) {
 }
 
 /* nullsub_804CBA0() -> nothing; r4-r7 are left as the caller had them. */
@@ -14210,7 +14221,7 @@ Next nullsub_804CBA0(void) {
 
 /* ── battleObject_dispatchBeastOutAction_804CBA4 ── */
 /* the handlers of off_804CBB8 (typed functions, called directly) */
-void start_transform_sequence(u32 object);
+void start_transform_sequence(Rec_update_full_screen_background_object *beast);
 void beast_spawn_dispatch(AIState *beast);
 /* Selectors of off_804CBB8 (a byte offset; the ROM words, in order: 0x0804cbdd, 0x0804cc8f). */
 enum {
@@ -14222,7 +14233,7 @@ static void battleObject_dispatchBeastOutAction(Rec_battleObject_dispatchBeastOu
     u32 stage = battleObj->unk_10;
     switch (stage) {
     case RUN_BEAST_SP_START_TRANSFORM_SEQUENCE:
-        start_transform_sequence((uintptr_t)battleObj);
+        start_transform_sequence((Rec_update_full_screen_background_object *)battleObj);
         break;
     case RUN_BEAST_SP_SPAWN_INDEX_DISPATCHER_804CC8E:
         beast_spawn_dispatch((AIState *)battleObj);
@@ -14269,97 +14280,67 @@ Next clear_renderBlendEffect(void) {
 }
 
 /* ── beastSp_startTransformSequence ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6, r7;
-    bool c, v;
-} call_QueueEightWordAlignedGFXTransfer_result_beastSp_startTransformSequence;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_beastSp_startTransformSequence
-call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_beastSp_startTransformSequence){
-        R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
+void end_gfx_anim_and_set_state(void);
+void set_unk2009740_state_bytes(void);
+void set_unk2009740_settings(void);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 u32 install_dummy_bg_scroll_callbacks(void);
-/* generated wrapper: SetDummyBGScrollCallbacks calls its typed function install_dummy_bg_scroll_callbacks directly (C values, no guest registers) */
-static inline void call_SetDummyBGScrollCallbacks(void) {
+u32 load_screen_background_tiles(void);
+void beast_spawn_dispatch(AIState *beast);
+enum {
+    SOLID_TILE_VRAM = 0x600CFE0,
+    TILE_BYTES = 0x20,
+    BACKGROUND_3_SETUP = 0x1F09,
+    BLEND_BACKGROUND_3 = 0x48,
+    BLEND_SECOND_TARGETS = 0x37,
+    NEXT_STAGE = 4
+};
+
+/* Selectors of off_804CC40 (an index; the ROM words, in order: 0x0804cc59, 0x0804cc59, 0x0804cc59, 0x0804cc6f, 0x0804cc7f, 0x0804cc7f). */
+enum {
+    RUN_BEAST_SP_STOP_GFX_ANIM_AND_SET_STATE = 0,
+    RUN_BEAST_SP_STOP_GFX_ANIM_AND_SET_STATE_1 = 1,
+    RUN_BEAST_SP_STOP_GFX_ANIM_AND_SET_STATE_2 = 2,
+    RUN_TOOLKIT_SET_UNK2009740_STATE_BYTES = 3,
+    RUN_TOOLKIT_SET_UNK2009740_BYTES2_AND3 = 4,
+    RUN_TOOLKIT_SET_UNK2009740_BYTES2_AND3_5 = 5,
+};
+
+/* Start the beast transformation: load its tiles, set up background 3 and the blending, run the video setup of its kind,
+ * load the background and spawn its sprites. */
+void start_transform_sequence(Rec_update_full_screen_background_object *beast) {
+    queue_eight_word_transfer(A_beastSpSolidTile_86A39B0, SOLID_TILE_VRAM, TILE_BYTES);
+    queue_eight_word_transfer(A_beastSpTransformTiles, A_byte_3001B00, TILE_BYTES);
+    eToolkit.RenderInfoPtr->BG3Control = BACKGROUND_3_SETUP;
+    eToolkit.Unk2009740_Ptr->BlendControlLow = BLEND_BACKGROUND_3;
+    eToolkit.Unk2009740_Ptr->BlendSecondTargets = BLEND_SECOND_TARGETS;
     install_dummy_bg_scroll_callbacks();
+    switch (beast->unk_0C) {
+    case RUN_BEAST_SP_STOP_GFX_ANIM_AND_SET_STATE:
+    case RUN_BEAST_SP_STOP_GFX_ANIM_AND_SET_STATE_1:
+    case RUN_BEAST_SP_STOP_GFX_ANIM_AND_SET_STATE_2:
+        end_gfx_anim_and_set_state();
+        break;
+    case RUN_TOOLKIT_SET_UNK2009740_STATE_BYTES:
+        set_unk2009740_state_bytes();
+        break;
+    case RUN_TOOLKIT_SET_UNK2009740_BYTES2_AND3:
+    case RUN_TOOLKIT_SET_UNK2009740_BYTES2_AND3_5:
+        set_unk2009740_settings();
+        break;
+    default: /* past the handler table */
+        break;
+    }
+    load_screen_background_tiles();
+    beast->unk_10 = NEXT_STAGE;
+    beast_spawn_dispatch((AIState *)beast);
 }
 
-typedef struct {
-    u32 r2, r5;
-} call_t4_loadScreenBackgroundTiles_result;
-/* register form: generated wrapper: t4_loadScreenBackgroundTiles has no typed C interface yet */
-static inline call_t4_loadScreenBackgroundTiles_result call_t4_loadScreenBackgroundTiles(void) {
-    GUEST_CALL(t4_loadScreenBackgroundTiles);
-    return (call_t4_loadScreenBackgroundTiles_result){R2, R5};
-}
-
-typedef struct {
-    u32 r2, r8, r9, r10, r11, r12;
-} call_beastSp_spawnIndexDispatcher_804CC8E_result;
-/* register form: generated wrapper: beastSp_spawnIndexDispatcher_804CC8E has no typed C interface yet */
-static inline call_beastSp_spawnIndexDispatcher_804CC8E_result call_beastSp_spawnIndexDispatcher_804CC8E(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(beastSp_spawnIndexDispatcher_804CC8E);
-    return (call_beastSp_spawnIndexDispatcher_804CC8E_result){R2, R8, R9, R10, R11, R12};
-}
-
-/* beastSp_startTransformSequence: 0804CBDC-0804CC58 THUMB, bn6f asm03_2.s:11592.
- * Queues the transform graphics, sets the render and BG-state registers, runs the
- * per-state handler from the jump table, then spawns the transform sprites.
- * Clobbers only the registers listed in the contract; r4-r7 are restored by the
- * original's push/pop and are not touched here. */
-
-/* Calls one entry of the state-handler table (off_804CC40) through its code address.
- * The handler receives r0 = its table entry and r1 = byte offset of that entry. */
-static void call_state_handler_beastSp_startTransformSequence(
-    u32 handler, u32 table_offset) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = table_offset;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void start_transform_sequence(u32 object) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = object;
-    /* Queue the two transform tile blocks into VRAM and OBJ tile memory. */
-    call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_beastSpSolidTile_86A39B0, 0x600CFE0, 0x20);
-    call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_beastSpTransformTiles, A_byte_3001B00, 0x20);
-
-    /* Set the render-info word and the two Unk2009740 state bytes. */
-    RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    render_info->BG3Control = 0x1F09;
-
-    S2009740 *unk_state = eToolkit.Unk2009740_Ptr;
-    unk_state->BlendControlLow = 0x48;
-    unk_state->BlendSecondTargets = 0x37;
-
-    call_SetDummyBGScrollCallbacks();
-
-    /* Pick the state handler by the object's state byte and run it. */
-    u32 table_offset = LD8(object + 0xC) << 2;
-    u32 handler = off_804CC40[table_offset / sizeof(*off_804CC40)];
-    call_state_handler_beastSp_startTransformSequence(handler, table_offset);
-
-    call_t4_loadScreenBackgroundTiles();
-    ST8(object + 0x10, 4);
-
-    /* Spawn the transform sprites; its outputs are the routine's final register state. */
-    call_beastSp_spawnIndexDispatcher_804CC8E(object);
-    R5 = kept_r5;
-}
-
-/* Thin adapter: r5 = object, r10 = toolkit. */
+/* beastSp_startTransformSequence(r5 = the transformation) */
 Next beastSp_startTransformSequence(void) {
-    start_transform_sequence(R5);
+    u32 saved_r5 = R5;
+    start_transform_sequence(G(Rec_update_full_screen_background_object, R5));
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

@@ -971,7 +971,7 @@ u32 object_read_flags(BattleObject *object);
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 void set_coordinates_from_panels(BattleObject *battleObject);
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
-AiDispatchRegs run_ai_handler_battle_RunObjectActorEndHandler_8011450(BattleObject *battle_object);
+AiDispatchRegs run_ai_handler_battle_RunObjectActorEndHandler_8011450(BattleObject *object);
 ObjectFlip read_object_flip(BattleObject *obj);
 SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
 TableAddResult add_saturated_table_byte(u32 row, u32 column, u32 addend);
@@ -1969,7 +1969,7 @@ ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object);
 ClearAIFlagResult clear_ai_data_flags_ClearAIDataUnk0x48Flag(u32 clear_mask, BattleObject *battle_object);
 FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
-AiDispatchRegs run_ai_handler_battle_RunObjectActorEndHandler_8011450(BattleObject *battle_object);
+AiDispatchRegs run_ai_handler_battle_RunObjectActorEndHandler_8011450(BattleObject *object);
 
 enum {
     TIMER_WAIT_ANIM_FLAG = 1u << 11,   /* object flag: only wait for the animation on expiry */
@@ -4832,93 +4832,41 @@ Next object_spawnCollisionEffect(void) {
 }
 
 /* ── battleObject_spawnHitEffectAtPanel_801A100 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-PanelPosition_convertXYToPanelXY_800E258 position_to_panel(s32 x, s32 y);
-typedef struct {
-    u32 column;
-    u32 row;
-} call_convertXYToPanelXY_800E258_result;
-/* generated wrapper: convertXYToPanelXY_800E258 calls its typed function position_to_panel directly (C values, no guest registers) */
-static inline call_convertXYToPanelXY_800E258_result call_convertXYToPanelXY_800E258(u32 r0, u32 r1) {
-    PanelPosition_convertXYToPanelXY_800E258 result = position_to_panel((s32)r0, (s32)r1);
-    return (call_convertXYToPanelXY_800E258_result){result.column, result.row};
-}
+PanelConversion convert_position(s32 x, s32 y);
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+VarianceResult add_random_variance_to_two_coords(u32 x, u32 y, u32 mask, u32 kept_a, u32 kept_b, u32 kept_c,
+                                                 u32 kept_d);
+ChildEffectLinkRecord_80E08C4 spawn_linked_child_effect_80E08C4(u32 x, u32 y, u32 z, u32 params, BattleObject *parent);
 
-typedef struct {
-    u32 r0, r1;
-} call_object_getCoordinatesForPanels_result_battleObject_spawnHitEffectAtPanel_801A100;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result_battleObject_spawnHitEffectAtPanel_801A100
-call_object_getCoordinatesForPanels_battleObject_spawnHitEffectAtPanel_801A100(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result_battleObject_spawnHitEffectAtPanel_801A100){R0, R1};
-}
+enum {
+    HIT_WITH_EFFECT_FLAGS = 0x3F800000, /* collision flags of the hits that show an effect */
+    HIT_WITHOUT_EFFECT_FLAG = 1,
+    NO_PANEL_HIT_EFFECT = 0xFF,
+    HIT_EFFECT_SPREAD = 0xF, /* random offset of the effect, in pixels */
+    HIT_EFFECT_HEIGHT = 0x10 << 16
+};
 
-typedef struct {
-    u32 r1, r2, r3, r4, r6, r7;
-} call_AddRandomVarianceToTwoCoords_result_battleObject_spawnHitEffectAtPanel_801A100;
-/* register form: generated wrapper: AddRandomVarianceToTwoCoords has no typed C interface yet */
-static inline call_AddRandomVarianceToTwoCoords_result_battleObject_spawnHitEffectAtPanel_801A100
-call_AddRandomVarianceToTwoCoords_battleObject_spawnHitEffectAtPanel_801A100(u32 r0, u32 r1, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R3 = r3;
-    GUEST_CALL(AddRandomVarianceToTwoCoords);
-    return (call_AddRandomVarianceToTwoCoords_result_battleObject_spawnHitEffectAtPanel_801A100){R1, R2, R3,
-                                                                                                 R4, R6, R7};
-}
-
-/* register form: generated wrapper: object_spawnRelatedChildEffect_80E08C4 has no typed C interface yet */
-static inline void call_object_spawnRelatedChildEffect_80E08C4_battleObject_spawnHitEffectAtPanel_801A100(
-    u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(object_spawnRelatedChildEffect_80E08C4);
-}
-
-/* register form: The variance wrapper omits the panel Y in R2 and the
- * effect ID in R4. The collision tests also preserve incoming C and V
- * until the effect ID comparison or the final spawn call. */
+/* Show the effect of the hit that the object took: near the centre of its panel, at a random offset in x and height. */
 void spawn_hit_effect_at_panel(BattleObject *object) {
-    CollisionData *collision = G(CollisionData, LD32((u32)(uintptr_t)object + oBattleObject_CollisionDataPtr));
-    u32 flags = LD32((u32)(uintptr_t)collision + oCollisionData_FlagsFromCollision);
-
-    if (!(flags & 0x3F800000) || (flags & 1)) {
+    CollisionData *collision = object->CollisionDataPtr;
+    u32 flags = collision->FlagsFromCollision;
+    u32 effect = collision->HitEffect;
+    if ((flags & HIT_WITH_EFFECT_FLAGS) == 0 || (flags & HIT_WITHOUT_EFFECT_FLAG) != 0 ||
+        effect == NO_PANEL_HIT_EFFECT) {
         return;
     }
-
-    u8 effect = LD8((u32)(uintptr_t)collision + oCollisionData_HitEffect);
-    if (effect == 0xFF) {
-        SET_FLAGS_CMP(effect, 0xFF);
-        return;
-    }
-
-    /* Center the effect on the object's panel, then vary its position. */
-    u32 x = LD32((u32)(uintptr_t)object + oBattleObject_X);
-    u32 y = LD32((u32)(uintptr_t)object + oBattleObject_YFraction);
-    call_convertXYToPanelXY_800E258_result panel = call_convertXYToPanelXY_800E258(x, y);
-    call_object_getCoordinatesForPanels_result_battleObject_spawnHitEffectAtPanel_801A100 center =
-        call_object_getCoordinatesForPanels_battleObject_spawnHitEffectAtPanel_801A100(panel.column, panel.row);
-
-    R2 = center.r1;
-    R4 = effect;
-    call_AddRandomVarianceToTwoCoords_result_battleObject_spawnHitEffectAtPanel_801A100 position =
-        call_AddRandomVarianceToTwoCoords_battleObject_spawnHitEffectAtPanel_801A100(0xF, center.r0, 0x10u << 16);
-    call_object_spawnRelatedChildEffect_80E08C4_battleObject_spawnHitEffectAtPanel_801A100(
-        position.r1, position.r2, position.r3, position.r4, (u32)(uintptr_t)object);
+    PanelConversion target = convert_position(object->XCoord, object->YCoord);
+    PanelPos_object_getCoordinatesForPanels center = panel_to_screen_coords(target.panel.column, target.panel.row);
+    VarianceResult position =
+        add_random_variance_to_two_coords(center.x, HIT_EFFECT_HEIGHT, HIT_EFFECT_SPREAD, center.y, effect, 0, 0);
+    spawn_linked_child_effect_80E08C4(position.x, center.y, position.y, effect, object);
 }
 
+/* battleObject_spawnHitEffectAtPanel_801A100(r5 = battle object) */
 Next battleObject_spawnHitEffectAtPanel_801A100(void) {
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
+    u32 saved_r5 = R5;
     spawn_hit_effect_at_panel(G(BattleObject, R5));
-    R4 = savedR4;
-    R6 = savedR6;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -5214,7 +5162,7 @@ static inline u32 call_GetBattleNaviStatsByte(u32 alliance, u32 offset) {
 NaviFieldResult set_player_navi_field_0e(u32 alliance, u32 value);
 /* generated wrapper: battle_setPlayerNaviStatsField0E_8015BEC calls its typed function set_player_navi_field_0e directly */
 static inline u32 call_battle_setPlayerNaviStatsField0E_8015BEC(u32 alliance, u32 value) {
-    return set_player_navi_field_0e(alliance, value).r2;
+    return set_player_navi_field_0e(alliance, value).version;
 }
 
 void decrease_navi_mood(u32 alliance, u32 amount);

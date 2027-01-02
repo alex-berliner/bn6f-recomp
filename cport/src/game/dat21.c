@@ -435,7 +435,7 @@ static void apply_scenario_state_8083dc4(u32 *flag_mask_out, u32 *struct_word_ou
 
     if ((chatbox_flag.value & chatbox_flag.mask) != 0) {
         InitEStructResult started = start_chatbox_dispatch_entry();
-        *flag_mask_out = started.r1;
+        *flag_mask_out = started.second_word;
         *struct_word_out = started.struct_word_0C;
     }
 }
@@ -796,7 +796,7 @@ InitEStructResult start_chatbox_dispatch_entry(void) {
 /* chatbox_startDispatchEntry() -> r1, r2 (as left by Initialize_eStruct200a6a0) */
 Next chatbox_startDispatchEntry(void) {
     InitEStructResult result = start_chatbox_dispatch_entry();
-    R1 = result.r1;
+    R1 = result.second_word;
     R2 = result.struct_word_0C;
     RETURN_TO_CALLER();
 }

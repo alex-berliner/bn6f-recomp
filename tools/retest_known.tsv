@@ -422,7 +422,6 @@ battle_bpwrAtkCall80126EAWith77_80123C8	nothing	1	dead code (north_star.dead_cod
 battle_bpwrSetupAiAttackVarsStep_801263A	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_bpwrStepInitAttackVars_8012632	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_busterSpreadPhase	nothing	1	dead code (north_star.dead_code()), no call of it exists
-battle_callAIDispatch_8046818	filled	1	only the carry flag that the handler of the slot before left; the next handler (object_dispatchModeHandler) does not use it
 battle_callAlignRowCheckFixedArgs_8123CFC	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_callBPwrAtk80126EAWith2B_80120CC	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_callPanelRangeAttackFixedArgs_8123D10	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -1229,3 +1228,8 @@ battle_stepInFrontHitbox	filled	3	the fill puts 0x0FFFFFFF where the spawner alw
 battle_collectStandardObjectIds	filled	1	the fill puts odd and invalid addresses in the battle object list, and the original reads a name id through them; never in the game
 ai_sortEnemyPanelCoords	filled	1	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 41
 ai_battleObjectStateDispatch	filled	2	made-up ScriptId 0x40, past the seven handlers: the original jumps through whatever lies behind the table; the scripts of this enemy only store 0 to 0x18 (asm31.s, the writes of oAIState_ScriptId behind the function)
+battle_runControllerStep_801483C	filled	3	steps 0x80 and up of filled calls, past the three entries of off_8014860: the original jumps through the words behind the table
+cb_8049E04	filled	2	steps 0x80 and 0x88 of filled calls, past the three entries of off_8049E18: the original jumps through the words behind the table
+battle_RunObjectActorEndHandler_8011450	filled	1	the filled object has 4 as its related object: the original ends the animation of a record in the BIOS and leaves what it read in r2 and r3
+stateMachine_updateAndDispatch_802B734	filled	6	state 0x40 of the filled calls, past the three entries of off_802B750: the original jumps through the words behind the table
+e_linkDispatchSubStateTick_8131C04	filled	6	sub state 0xE8 of the filled calls, past the three entries of off_8131C20: the original jumps through the words behind the table

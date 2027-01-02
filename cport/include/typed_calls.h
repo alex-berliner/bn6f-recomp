@@ -3315,7 +3315,7 @@ typedef struct {
 
 /* Initialize_eStruct200a6a0 */
 typedef struct {
-    u32 r1;
+    u32 second_word;      /* the word stored at offset 8, left in r1 */
     u32 struct_word_0C;   /* the word stored at offset 0x0C of eStruct200a6a0 */
 } InitEStructResult;
 
@@ -11093,9 +11093,9 @@ typedef struct {
 
 /* battle_setPlayerNaviStatsField0E_8015BEC */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
+    u32 value;       /* r0 */
+    u32 table_base;  /* r1 */
+    u32 version;     /* r2 */
     CmpOperands_battle_setPlayerNaviStatsField0E_8015BEC flags;
 } NaviFieldResult;
 
@@ -14272,7 +14272,7 @@ typedef struct {
     u32 cmpLeft, cmpRight;  /* a comparison that yields the final C and V */
 } AnimDelayResult;
 
-/* battle_objectResolveContactOffset_800E468 */
+/* How a contact moves a battle object: the panel offset, and whether (or with which flags) it slides */
 typedef struct { u32 x, y, extra; } ContactOffset;
 
 
@@ -20317,3 +20317,494 @@ typedef struct {
 } TargetOrApproachResult;
 
 #endif
+
+/* The Beast Out exit transition (the steps of off_8038BB0) */
+typedef struct ExitTransition {
+    u8 idx_00;    /* 0x00 */
+    u8 Phase;     /* 0x01: which of the two dispatchers of off_8038B78 runs */
+    u8 Step;      /* 0x02: byte offset into off_8038BB0 */
+    u8 pad_03[1];
+    u16 Timer;    /* 0x04: frames left in the step */
+    u8 Round;     /* 0x06: how many scrolls have run */
+    u8 pad_07[1];
+    u32 Position; /* 0x08: scroll position of the three objects */
+} ExitTransition;
+
+/* The player AI's custom screen state (at AIData + 0xF0) */
+typedef struct AiCustomState {
+    union {
+        u8 Step;  /* 0x00: byte offset of the step's handler */
+        u16 Unk_00; /* 0x00 */
+    };
+    u8 pad_02[2];
+    u16 Unk_04; /* 0x04 */
+    u16 Unk_06; /* 0x06 */
+    u8 Started; /* 0x08: set once the first step has been chosen */
+} AiCustomState;
+/* What the step that picks a target panel reports to the player AI's turn. */
+enum { AI_STEP_PICKED_PANEL = 3 };
+
+/* Values the fade-out leaves behind for its caller. They come from whichever
+ * step ran last. */
+typedef struct {
+    u32 data_addr; /* fade parameters, or the object memory table entry */
+    u32 table_pos; /* fade slot offset, or the active-object bitfield table entry */
+} FadeOutLeftovers;
+
+typedef struct {
+    u32 leftoverMask;
+    u32 phaseIndex;
+} BattleOutcomeResult;
+
+typedef struct {
+    u32 sideOrRequestBase;  /* player side, or the claim's request base once a slot is claimed */
+    u32 slotsLeftOrNewKind; /* from the status slot claim */
+} IntroSetupResult;
+
+typedef struct {
+    u32 slideRow;              /* row of the latest slide attempt, else the value passed in */
+    u32 rowDeltaOrObjectFlags; /* row change of the collision update, or the flags from the new reservation */
+    /* What the last panel check handed back. When no new reservation is made,
+     * its first member holds the previous row of the collision update instead. */
+    PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC panelCheck;
+} LandingResult;
+
+typedef struct {
+    u32 status;
+    RowPickRegs pick;
+} RowPickAttempt;
+
+/* layout as this function uses it */
+typedef struct {
+    union {
+        u32 NextState;
+        struct {
+            u8 pad_00[3];
+            u8 Step; /* 0 until the effect is started */
+        };
+    };
+    u8 Phase;
+    u8 pad_05[3];
+    u16 Timer; /* countdown in frames */
+} EffectWaitRecord;
+
+/* The two effect arguments, as the latest step leaves them. */
+typedef struct {
+    u32 effect_arg2;
+    u32 effect_arg3;
+} EffectWaitArgs;
+
+/* The Beast Out controller at dword_20367F0, with the two battle slots that it watches */
+typedef struct BeastOutController {
+    union {
+        u8 Step;      /* byte offset of the step's handler in off_8014860 */
+        u32 StepWord; /* the same, as the first step writes it */
+    };
+    u8 Result; /* what the step reports */
+    u8 pad_05[3];
+    BattleSlotRecord SlotA;
+    u8 pad_14[4];
+    BattleSlotRecord SlotB;
+} BeastOutController;
+
+typedef struct {
+    u32 map_state, leftover_first, leftover_second, toolkit, leftover_third, leftover_fourth;
+} call_sub_80343B0_result;
+
+/* Jack In animation screen state, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 Step;
+    u8 pad_02[2];
+    u16 Timer;
+    u8 pad_06[2];
+    u32 unk_08;
+} JackInScreenState;
+
+/* layout as this function uses it: the state machine bytes at the start of the screen's object */
+typedef struct {
+    u8 State;
+    u8 SubState;
+} ScreenStateRecord;
+
+/* layout as this function uses it: the start of the record shared by the step handlers */
+typedef struct {
+    u8 unk_00;
+    u8 Substate; /* current step, as a byte offset into the handler table */
+} ChatboxSequenceRecord;
+
+typedef struct {
+    u32 still_locked;  /* 1 while the chip lockout check holds, else 0 */
+    u32 entry_address; /* soul weapon map data entry that was set */
+    u32 entry_offset;  /* that entry's byte offset in the map data */
+} ChipLockoutResult_sub_8089C78;
+
+typedef struct {
+    u32 value;
+    bool lockout_waiting; /* the step stopped at the chip lockout check */
+} CutsceneTurnResult;
+
+/* The return value, the values the fade leaves behind, and the carry/overflow of the last compare. */
+typedef struct {
+    u32 value;
+    ScreenFadeResult fade;
+    bool carry;
+    bool overflow;
+} ChipLockoutResult;
+
+typedef struct {
+    u32 value;             /* always 1 */
+    ScreenFadeResult fade; /* what the last fade routine called leaves behind */
+} FinishScreenFadeResult;
+
+/* How the step ended. When the camera script was not started, carry and overflow
+ * are those of comparing the scenario effect state with the alive count.
+ * When it was started, both are false here and the callee's flags stand. */
+typedef struct {
+    bool scriptStarted;
+    bool carry;
+    bool overflow;
+} CameraStepResult;
+
+typedef struct {
+    u32 handled;
+    u32 cameraScriptResult;
+} BeastOutResult;
+
+typedef struct {
+    u32 handled;         /* always 1 */
+    bool still_counting; /* the lockout tick did not pass, so no script was run */
+} ChipLockoutCheckResult;
+
+typedef struct {
+    u32 value;
+    bool carry;
+    bool overflow;
+} WaitChipLockoutResult;
+
+typedef struct {
+    u32 value; /* always 1 */
+    bool carry;
+    bool overflow;
+} Event745InitResult;
+
+/* Result of the counter check: whether the threshold is reached, and the
+ * counter value that was compared. */
+typedef struct {
+    u32 result; /* 1 if the counter has reached the threshold, else 0 */
+    u32 count;  /* the counter halfword */
+} CounterCheck;
+
+typedef struct {
+    u32 succeeded;
+    u32 rng_seed_shl1; /* shifted old seed left behind by the RNG step */
+} LuckyRollResult;
+
+typedef struct {
+    u32 is_set;      /* 1 if the flag is set, else 0 */
+    u32 passthrough; /* passed through unchanged (the original only borrows this register) */
+} EventFlag216Result;
+
+/* The chip preview scene's work area (word_2036660): a state machine, and the steps of the preview in its second state. */
+typedef struct ChipPreviewWork {
+    u8 State;       /* 0x00: byte offset of the state's handler */
+    u8 Step;        /* 0x01: byte offset of the preview step's handler */
+    u16 Timer;      /* 0x02 */
+    u16 Unk_04;     /* 0x04 */
+    u8 TopCell;     /* 0x06 */
+    u8 RowCount;    /* 0x07 */
+    u8 pad_08[4];
+    u32 FrameCount; /* 0x0C */
+    s32 SoundDelay; /* 0x10 */
+} ChipPreviewWork;
+
+/* The object the blur effect belongs to; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x10];
+    u8 State;
+} BlurEffectObject;
+
+/* The two words that the intro step hands on: the spawned enemies' random values on the first frame, later the
+ * request word and the event flag's address. */
+typedef struct {
+    u32 value_word;
+    u32 address_word;
+} BattleIntroResult;
+
+typedef struct {
+    u32 r2;
+    u32 saved_r4; /* r4 as on entry (callees overwrite it) */
+} ResultPhaseRegs;
+
+/* Addresses and offsets that the step's last callee leaves for the caller */
+typedef struct {
+    u32 lookupAddress;
+    u32 lookupCursor;
+} BattleFadeOutResult;
+
+/* layout as this function uses it */
+typedef struct {
+    u8 X;
+    u8 AttrLow;
+    u8 Flags;
+} BatchEntry;
+
+/* layout as this function uses it: one byte, then the entries back to back */
+typedef struct {
+    u8 unk_00;
+    BatchEntry Entries[];
+} BatchScript;
+
+/* Sub-effect work block, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+    union {
+        u8 Step;         /* 0 = fade not started yet */
+        u16 StepAndNext; /* cleared together when leaving the state */
+    };
+    u8 pad_04[3];
+    u8 KindFlag; /* picks which kind effect follows the fade */
+    u8 pad_08[8];
+    u32 Timer;
+} SubEffectFadeWork;
+
+/* layout as this function uses it: the object of one chip preview step */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+    u16 Substate;
+    u8 pad_04[2];
+    u8 TopCell;
+    u8 RowCount;
+    u8 pad_08[8];
+    s32 Timer;
+} ChipPreviewStepObject;
+
+/* Values left behind for the caller: the preview's Y edge, background and tile */
+typedef struct {
+    u32 background;
+    u32 tile;
+} PreviewWaitResult;
+
+/* Registers the function must leave behind where it differs from what the last call left. */
+typedef struct {
+    u32 r4, r6, r7;
+} PreviewRegs;
+
+typedef struct {
+    u32 second_sound_arg;
+    u32 fade_offset;
+} FadeSequenceStep;
+
+typedef struct {
+    u32 last_sound_value; /* table value sent with the second sound request */
+    u32 fade_offset;      /* from the second screen fade check */
+} FadeSoundStepResult;
+
+/* Layout of the battle step object as this function uses it. */
+typedef struct {
+    u8 pad_00[2];
+    union {
+        u16 StepAndPhase; /* writing a step here also clears the phase */
+        struct {
+            u8 Step;
+            u8 Phase; /* 0 until the step's first visit has run */
+        };
+    };
+    u8 pad_04[4];
+    u16 Timer;
+} CrossNetWaitObject;
+
+/* Values the intro hands on to its caller, as its callees left them */
+typedef struct {
+    u32 heldButtons; /* second player's previous buttons, or what the effect start left */
+    u32 newButtons;  /* second player's new buttons, or what the effect start left */
+    u32 alliance;    /* alliance of the last joypad update */
+} BattleIntroResult_battle_startIntro;
+
+/* The two values handed to the defeat effect, as they stand after the step. */
+typedef struct {
+    u32 effect_data;
+    u32 effect_param;
+} LoseStepResult;
+
+/* Battle-end step record, layout as this function uses it. */
+typedef struct {
+    union {
+        u32 NextState; /* 0x00, written as a whole word */
+        struct {
+            u8 pad_00[3];
+            u8 FadeStarted; /* 0x03 */
+        };
+    };
+    u8 SubState; /* 0x04 */
+    u8 pad_05[3];
+    u16 FadeTimer; /* 0x08 */
+} BattleEndStepRecord;
+
+typedef struct {
+    u32 previousHeld;   /* replaced by the effect dispatcher's value during setup */
+    u32 buttonsOrState; /* replaced by the effect dispatcher's value during setup */
+    u32 alliance;
+} CrossNetStartResult;
+
+/* Battle control block, layout as this function uses it. */
+typedef struct {
+    union {
+        u32 State; /* overall battle state */
+        struct {
+            u8 pad_00[3];
+            u8 SetupStep; /* 0 until the one-time setup has run */
+        };
+    };
+    u8 SubStep;
+    u8 pad_05[3];
+    u16 Timer;
+} CrossNetBattleControl;
+
+/* Battle sequence state, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[3];
+    u8 Step;  /* 0 until the one-time setup has run */
+    u8 State; /* battle sequence state */
+    u8 pad_05[3];
+    union {
+        u16 Timer; /* frame countdown */
+        s16 SignedTimer;
+    };
+} LoseSequenceState;
+
+/* The scratch value the last handlers leave for the caller: either what the
+ * handlers' own calls left in place (keep_mask keeps all bits, new_value 0), or
+ * a value a handler handed back (keep_mask 0). */
+typedef struct {
+    u32 keep_mask;
+    u32 new_value;
+} SequenceScratch;
+
+typedef struct {
+    u32 step_result; /* the byte at unk_08, or what the strip fill returned */
+    u32 strip_tile;  /* changes only when the strip is filled */
+} BgScrollYStepResult;
+
+/* The frame of the link menus (battle_runCustomScreenFrame, link_runCommMenuFrame_812B80C and others). */
+enum {
+    LINK_STATE_MENU = 8,            /* state of the link while its menu is open */
+    FRAME_ANIM_TABLE = 0x12,        /* the frame update's animation table */
+    PARTNER_CHECK_STEP = 0x14,      /* menu step that compares the two players' records */
+    PARTNER_CHECK_LAST_SUBSTEP = 4,
+    CURSOR_CHIP = 0xDA,
+    CURSOR_MODE = 2
+};
+
+typedef struct {
+    u32 value;     /* the counted-down timer, or the incoming value when the countdown ended */
+    u32 nz_source; /* value whose sign and zeroness give the N and Z flags */
+    bool carry;
+    bool overflow;
+    u32 emotion_flags; /* changed only when the emotion entry is set up */
+} ExitCountdownResult;
+
+/* Values that loading a GFX anim script leaves behind for the caller;
+ * the first one is also handed on to the sound effect request. */
+typedef struct {
+    u32 sound_param;
+    u32 unk_value;
+} LoadLeftovers;
+
+typedef struct {
+    u32 slot_table;
+    u32 scan_offset; /* byte offset of the slot where the scan ended */
+} ClearedStageSlots;
+
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 saved4, saved5, saved6, saved7;
+    u32 compareLeft, compareRight, testResult;
+} RecvQueueResult;
+
+/* The values this function hands on to its caller besides memory. */
+typedef struct {
+    u32 status_or_records;   /* the link frame status, later the address of the records */
+    u32 link_address;        /* address of our link state */
+    u32 last_record_address; /* address of the second record */
+} LinkCheckResult;
+
+typedef struct {
+    u32 records;      /* address of the packet or of the collected record pair */
+    u32 link_address; /* address of our link state, once it was looked up */
+    u32 status;
+    u32 compared; /* the two values of the deciding comparison */
+    u32 limit;
+    u32 flag_value; /* the last value that was tested or set */
+} LinkMatchResult;
+
+/* A beast transformation's place in its script, and its position. */
+typedef struct {
+    u8 ScriptOffset; /* 0x00 */
+    u8 pad_01[7];
+    u32 X; /* 0x08 */
+    u32 Y; /* 0x0C */
+    u32 Z; /* 0x10 */
+} BeastSpScriptState;
+
+/* Pan record, layout as this function uses it. */
+typedef struct {
+    u8 State; /* 0x00: advanced by one when the pan finishes */
+    u8 pad_01[5];
+    u16 TimeLeft; /* 0x06: counts down to 0 */
+    u8 pad_08[0xC];
+    s32 StartX;   /* 0x14 */
+    s32 StartY;   /* 0x18 */
+    s32 TargetX;  /* 0x1C */
+    s32 TargetY;  /* 0x20 */
+    s32 TimeStep; /* 0x24: subtracted from TimeLeft each tick */
+} CameraPanRecord;
+
+/* Beast-SP countdown state, layout as this function uses it. */
+typedef struct {
+    u8 Step; /* 0x00: advanced when the countdown expires */
+    u8 pad_01[2];
+    u8 Phase;  /* 0x03: idle or running */
+    u16 Timer; /* 0x04: frames left in the countdown */
+} BeastspCountdownState;
+
+/* State of the script that sets up the sprite, layout as this function uses it. */
+typedef struct {
+    u8 ScriptOffset;
+    u8 pad_01[1];
+    u8 Animation;
+} EnemySpriteScriptState;
+
+/* Enemy sprite record in a script, layout as this function uses it. The halfwords are unaligned. */
+typedef struct {
+    u8 unk_00;
+    u8 X[2];
+    u8 Y[2];
+    u8 Animation[2];
+} EnemySpriteRecord;
+
+/* What the reload leaves behind. */
+typedef struct {
+    u32 hp_or_bug_value; /* the HP last stored; what applying the programs handed back if none was */
+    u32 address;         /* the last navi stats entry or event flag byte looked at */
+} NaviReloadLeftovers;
+
+/* Result of scanning a terminated list of u16 entries. */
+typedef struct {
+    u32 offset;         /* byte offset of the match, or just past the terminator */
+    u32 hit_terminator; /* 1 if the end marker was reached, 0 on a match */
+} SearchResult;
+
+/* Result of an entry check: the selectable value (1 = selectable, 0 = not, or the raw
+ * required alliance byte on mismatch), the byte-table pointer, and the value compared
+ * against the result to set the flags. */
+typedef struct {
+    u32 result;
+    u32 table_ptr;
+    u32 compare_value;
+} EntryCheckResult;
+
+/* chipFolder_init_812349C, chipFolder_screenInit_812345C: where the chip list is drawn, the flag of its records, and where the folder's entry count is. */
+enum { CHIP_LIST_X = 0x9D, CHIP_LIST_Y = 0x48, CHIP_LIST_FLAG = 4, FOLDER_ENTRY_COUNT_OFFSET = 5 };

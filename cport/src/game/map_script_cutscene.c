@@ -2507,7 +2507,7 @@ Next MapScriptCutsceneCmd_load_gfx_anims(void) {
 }
 
 /* ── MapScriptCutsceneCmd_load_map_gfx_anims_bg_anim ── */
-void load_gfx_anims_for_map_group_LoadGFXAnimsForMapGroup(u32 map_group, u32 map_number);
+void load_gfx_anims_for_map_group_LoadGFXAnimsForMapGroup(s32 group, u32 map_number);
 BGAnimLoadResult load_internet_bg_anim(u32 load_word, u32 load_address, u32 loader_extra);
 
 /* Result of the cutscene command: the script cursor after the command, and the value
@@ -7885,7 +7885,7 @@ u32 free_object_types(u32 type_mask);
 NpcListResult load_npc_list(const u32 *list, u32 entry_script, u32 free_context_a, u32 free_context_b,
                             u32 free_context_c);
 void npc_spawn_overworld_npc_objects(void);
-void spawn_map_objects_for_map(u32 entry_r5);
+void spawn_map_objects_for_map(u32 object);
 NpcListResult reset_npc_objects_from_list(const u32 *empty_list, u32 entry_script, u32 free_context_a,
                                           u32 free_context_b, u32 free_context_c);
 
@@ -8678,7 +8678,7 @@ static CutsceneInitCommandResult run_cutscene_init_command(u32 script) {
  * Result flags come from the constant 1 that the original loads into r0. */
 Next MapScriptCutsceneCmd_init_eStruct200a6a0(void) {
     CutsceneInitCommandResult res = run_cutscene_init_command(R7);
-    R1 = res.init.r1;
+    R1 = res.init.second_word;
     R2 = res.init.struct_word_0C;
     R4 = res.third_word;
     R7 = res.next_script;

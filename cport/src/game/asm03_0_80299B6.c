@@ -1657,47 +1657,45 @@ Next battleObject_computePuppeteerSwitchElement_802A220(void) {
 }
 
 /* ── custMenu_dispatchState_802A2B0 ── */
-/* custMenu_dispatchState_802A2B0: 0802A2B0-0802A2E8 THUMB, bn6f asm03_0.s:9166
- *   inputs:  r5 r10 lr
- *   outputs: r2 r3 r4 r6 r8 r9 r10 r11 r12
- *   clobbers (unused by callers): nz c v r0 r1 r5 r7 lr
- *   preserved: -
- *
- * Runs the handler for the current state (table at A_off_802A2D8, indexed by
- * the state's JumpOffset12), then advances the 6-bit tick counter. The
- * original's final comparisons only set flags and both branches return, so
- * they have no effect and are not reproduced. */
+void fade_and_advance_state(S20364C0 *state, u32 *stride_or_fade_params, u32 *slot_offset);
+FadeSequenceStep step_fade_sequence(S20364C0 *fadeSeq);
+void start_fade_for_slot_chip(S20364C0 *state);
+FadeSoundStepResult advance_fade_sound_step(S20364C0 *fadeState);
+enum { CUST_MENU_TICKS = 64 };
 
-/* Calls the state handler through its code address (mov lr, pc; bx r1).
- * Returns the state pointer in r5 after the handler ran, since the handler may
- * replace it. lr is restored so the adapter returns to the original caller. */
-/* register form: the handler is entered through a code address, and r5/lr are
- * read and restored around the call. */
-static u32 run_state_handler(u32 handler, u32 jump_offset) {
-    u32 return_lr = LR;
-    R0 = jump_offset;
-    GUEST_CALL_ADDR(handler);
-    LR = return_lr;
-    return R5;
-}
+/* Selectors of off_802A2D8 (a byte offset; the ROM words, in order: 0x0802a2e9, 0x0802a30d, 0x0802a33f, 0x0802a363). */
+enum {
+    RUN_FADE_SCREEN_AND_ADVANCE_STATE = 0,
+    RUN_SOUND_STEP_FADE_SEQUENCE = 4,
+    RUN_CHIP_SELECT_START_FADE_FOR_SLOT_CHIP = 8,
+    RUN_SOUND_PLAY_FADE_SOUND_STEP = 12,
+};
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void custMenu_dispatchState(S20364C0 *state) {
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)state;
-    u32 jump_offset = state->JumpOffset12;
-    u32 handler = off_802A2D8[jump_offset / sizeof(*off_802A2D8)];
-
-    state = G(S20364C0, run_state_handler(handler, jump_offset));
-
-    /* Advance the tick counter, wrapping at 64. */
-    {
-        u32 tick = (state->TickCounter + 1) & 0x3F;
-        state->TickCounter = tick;
+/* Run the handler of the custom screen's closing step (a byte offset into the handler table) and count the frame. */
+void custMenu_dispatchState(S20364C0 *screen) {
+    /* what the handlers leave in these is not read after the call */
+    u32 stride_or_fade_params = 0;
+    u32 slot_offset = 0;
+    switch (screen->JumpOffset12) {
+    case RUN_FADE_SCREEN_AND_ADVANCE_STATE:
+        fade_and_advance_state(screen, &stride_or_fade_params, &slot_offset);
+        break;
+    case RUN_SOUND_STEP_FADE_SEQUENCE:
+        step_fade_sequence(screen);
+        break;
+    case RUN_CHIP_SELECT_START_FADE_FOR_SLOT_CHIP:
+        start_fade_for_slot_chip(screen);
+        break;
+    case RUN_SOUND_PLAY_FADE_SOUND_STEP:
+        advance_fade_sound_step(screen);
+        break;
+    default: /* past the handler table */
+        break;
     }
+    screen->TickCounter = (screen->TickCounter + 1) % CUST_MENU_TICKS;
 }
 
-/* Thin adapter: r5 holds the state pointer. */
+/* custMenu_dispatchState_802A2B0(r5 = the object) */
 Next custMenu_dispatchState_802A2B0(void) {
     custMenu_dispatchState(G(S20364C0, R5));
     RETURN_TO_CALLER();
@@ -1717,7 +1715,7 @@ enum {
 
 /* If the selected slot's chip has attribute 20, start both screen fades and advance the state machine to the
  * step after the fade. stride_or_fade_params and slot_offset receive what the chip check and the fade leave. */
-static void fade_and_advance_state(S20364C0 *state, u32 *stride_or_fade_params, u32 *slot_offset) {
+void fade_and_advance_state(S20364C0 *state, u32 *stride_or_fade_params, u32 *slot_offset) {
     SelectedChipAttrCheck check = selected_slot_chip_has_attr20(state, *stride_or_fade_params);
     *stride_or_fade_params = check.chipTableStride;
     if (check.hasAttr20 == 0) {
@@ -1752,15 +1750,10 @@ enum {
     JUMP_OFFSET_FADE_DONE = 8
 };
 
-typedef struct {
-    u32 second_sound_arg;
-    u32 fade_offset;
-} FadeSequenceStep;
-
 /* Advance the screen-fade sound sequence by one step. Each step sends the two
  * fade sound requests for the current table entry, moves on to the next entry,
  * and once the screen fade has finished, arms the jump offset to end the sequence. */
-static FadeSequenceStep step_fade_sequence(Rec_step_fade_sequence_fadeSeq *fadeSeq) {
+FadeSequenceStep step_fade_sequence(S20364C0 *fadeSeq) {
     u32 offset = fadeSeq->FadeSeqIndex;
     FadeSequenceStep step;
     ScreenFadeCheck fade;
@@ -1783,7 +1776,7 @@ static FadeSequenceStep step_fade_sequence(Rec_step_fade_sequence_fadeSeq *fadeS
 }
 
 Next sound_stepFadeSequence(void) {
-    FadeSequenceStep step = step_fade_sequence(G(Rec_step_fade_sequence_fadeSeq, R5));
+    FadeSequenceStep step = step_fade_sequence(G(S20364C0, R5));
     R2 = step.second_sound_arg;
     R3 = step.fade_offset;
     RETURN_TO_CALLER();
@@ -1834,7 +1827,7 @@ static void run_loc_8006274(u32 a1, u32 a2) {
 
 /* Start the screen fade for a slot chip's sequence, unless the selected slot chip
  * has attribute 20 (in which case nothing changes). */
-static void start_fade_for_slot_chip(S20364C0 *state) {
+void start_fade_for_slot_chip(S20364C0 *state) {
     if (call_chipSelect_selectedSlotChipHasAttr20_802A394_chipSelect_startFadeForSlotChip((u32)(uintptr_t)state).r0 !=
         0) {
         return;
@@ -1868,14 +1861,9 @@ enum {
     FADE_SEQ_ENTRY_BYTES = 2 /* the sequence index is a byte offset into halfword tables */
 };
 
-typedef struct {
-    u32 last_sound_value; /* table value sent with the second sound request */
-    u32 fade_offset;      /* from the second screen fade check */
-} FadeSoundStepResult;
-
 /* Play the next pair of sounds of the fade sound sequence and advance its index.
  * Clears the state byte once the screen fade has finished. */
-static FadeSoundStepResult advance_fade_sound_step(Rec_advance_fade_sound_step_fadeState *fadeState) {
+FadeSoundStepResult advance_fade_sound_step(S20364C0 *fadeState) {
     u8 seqOffset = fadeState->FadeSeqIndex;
     FadeSoundStepResult result;
 
@@ -1899,7 +1887,7 @@ static FadeSoundStepResult advance_fade_sound_step(Rec_advance_fade_sound_step_f
 
 /* sound_playFadeSoundStep(r5 = fade state) -> r2 = last sound value, r3 = fade offset */
 Next sound_playFadeSoundStep(void) {
-    FadeSoundStepResult result = advance_fade_sound_step(G(Rec_advance_fade_sound_step_fadeState, R5));
+    FadeSoundStepResult result = advance_fade_sound_step(G(S20364C0, R5));
     R2 = result.last_sound_value;
     R3 = result.fade_offset;
     RETURN_TO_CALLER();
@@ -2576,41 +2564,50 @@ Next battle_resetBattleState_802A866(void) {
 }
 
 /* ── battle_runStateHandlerReadFlag_802A87C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: get_battleStatePtr has no typed C interface yet */
-static inline S20364C0 *call_get_battleStatePtr_sub_802A87C(void) {
-    GUEST_CALL(get_battleStatePtr);
-    return G(S20364C0, R0);
-}
+void init_chip_select_battle_chipSelectScreenSetup_802A8A4(S20364C0 *state);
+void run_current_step(S20364C0 *state, S20364C0 *stateAddress, u16 *runDialog, u32 *handlerArg, u32 *cursorWord,
+                      u32 *carriedValue, u32 *keptWordA, u32 *keptWordB);
+void run_next_phase(S20364C0 *phase_state, bool entry_overflow);
+S20364C0 *battle_state_ptr_get_battleStatePtr(void);
 
-/* register form: the battle state handlers are reached through a jump table and
- * expect the BattleState pointer in r5 (r0 = table offset, r1 = handler address). */
-static void call_battle_state_handler(u32 tableOffset, u32 handler, u32 battleState) {
-    u32 callerR5 = R5;
-    R0 = tableOffset;
-    R1 = handler;
-    R5 = battleState;
-    SET_FLAGS_ADD(battleState, 0); /* the flags of the original's move to r5, which a handler reads */
-    GUEST_CALL_ADDR(handler);
-    R5 = callerR5;
-}
+/* Selectors of off_802A898 (a byte offset; the ROM words, in order: 0x0802a8a5, 0x0802a975, 0x0802a935). */
+enum {
+    RUN_BATTLE_CHIP_SELECT_SCREEN_SETUP = 0,
+    RUN_BATTLE_RUN_CURRENT_STEP_HANDLER = 4,
+    RUN_BATTLE_RUN_NEXT_PHASE = 8,
+};
 
-/* Run the handler for the current battle state, then return the byte at
- * BattleState+4 as it stands after the handler has run.
- * The first BattleState byte is a byte offset into the handler table
- * (battle_chipSelectScreenSetup_802A8A4, battle_runCurrentStepHandler_802A974, battle_runNextPhase). */
+/* Run the handler of the chip select screen's state and return its status. */
 u32 run_battle_state_battle_runStateHandlerReadFlag_802A87C(void) {
-    S20364C0 *battleState = call_get_battleStatePtr_sub_802A87C();
-    u32 stateOffset = battleState->JumpOffset00;
-    u32 handler = off_802A898[stateOffset / sizeof(*off_802A898)];
-
-    call_battle_state_handler(stateOffset, handler, (uintptr_t)battleState);
-    return battleState->Unk_04;
+    /* what the handlers leave in these is not read after the call */
+    u32 handlerArg = 0;
+    u32 cursorWord = 0;
+    u32 carriedValue = 0;
+    u32 keptWordA = 0;
+    u32 keptWordB = 0;
+    S20364C0 *screen = battle_state_ptr_get_battleStatePtr();
+    switch (screen->JumpOffset00) {
+    case RUN_BATTLE_CHIP_SELECT_SCREEN_SETUP:
+        init_chip_select_battle_chipSelectScreenSetup_802A8A4(screen);
+        break;
+    case RUN_BATTLE_RUN_CURRENT_STEP_HANDLER:
+        run_current_step(screen, screen, TextScriptBattleRunDialog, &handlerArg, &cursorWord, &carriedValue, &keptWordA,
+                         &keptWordB);
+        break;
+    case RUN_BATTLE_RUN_NEXT_PHASE:
+        run_next_phase(screen, false);
+        break;
+    default: /* past the handler table */
+        break;
+    }
+    return screen->Unk_04;
 }
 
-/* battle_runStateHandlerReadFlag_802A87C() -> r0 = BattleState byte +4 */
+/* battle_runStateHandlerReadFlag_802A87C(no arguments) */
 Next battle_runStateHandlerReadFlag_802A87C(void) {
+    u32 saved_r5 = R5;
     R0 = run_battle_state_battle_runStateHandlerReadFlag_802A87C();
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -5050,46 +5047,38 @@ Next loc_802B6F6(void) {
 }
 
 /* ── stateMachine_updateAndDispatch_802B734 ── */
-/* Offsets in the state block at word_2036660 */
-#define STATE_BLOCK_STATE       0x0 /* u8: byte offset into the handler table (0, 4, 8) */
-#define STATE_BLOCK_FRAME_COUNT 0xC /* u32: incremented on every update */
+u32 set_state_word_to_4(u32 *state_word);
+u32 run_current_step_sub_802B76C(u32 background, u32 tile, u32 held_value);
+u32 always_true(void);
 
-/* register form: the state handlers take the state block's address in r5, which
- * no typed call can pass; the caller's r5 is restored afterwards. They also run
- * below the original's 8-byte {r5, lr} stack frame, and the stack addresses they
- * leave in registers depend on that depth. */
-static void call_state_handler_sub_802B734(u32 state, u32 handler, u32 block) {
-    u32 caller_r5 = R5;
+/* Selectors of off_802B750 (a byte offset; the ROM words, in order: 0x0802b75d, 0x0802b76d, 0x0802b767). */
+enum {
+    RUN_STATE_MACHINE_SET_STATE_WORD_TO4 = 0,
+    RUN_CHIP_PREVIEW_DISPATCH_STEP = 4,
+    RUN_STATE_MACHINE_ALWAYS_TRUE_HANDLER = 8,
+};
 
-    R0 = state;
-    R1 = handler;
-    R5 = block;
-    SP -= 8;
-    GUEST_CALL_ADDR(handler);
-    SP += 8;
-    R5 = caller_r5;
+/* Count the frame and run the handler of the chip preview scene's state. Returns whether the scene is over. */
+u32 update_state_machine(u32 background, u32 tile, u32 held_value) {
+    ChipPreviewWork *work = (ChipPreviewWork *)&word_2036660;
+    work->FrameCount++;
+    switch (work->State) {
+    case RUN_STATE_MACHINE_SET_STATE_WORD_TO4:
+        return set_state_word_to_4((u32 *)work);
+    case RUN_CHIP_PREVIEW_DISPATCH_STEP:
+        return run_current_step_sub_802B76C(background, tile, held_value);
+    case RUN_STATE_MACHINE_ALWAYS_TRUE_HANDLER:
+        return always_true();
+    default: /* past the handler table */
+        return 0;
+    }
 }
 
-/* Per-frame update: count the frame, then run the handler for the current state. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void update_state_machine(u32 entry_r2) {
-    /* the guest calls below take these registers from here */
-    R2 = entry_r2;
-    Rec_word_2036660 *block = &word_2036660;
-    u32 frame_count = LD32((uintptr_t)block + STATE_BLOCK_FRAME_COUNT);
-    u32 state;
-    u32 handler;
-
-    ST32((uintptr_t)block + STATE_BLOCK_FRAME_COUNT, frame_count + 1);
-
-    state = LD8(block + STATE_BLOCK_STATE);
-    handler = off_802B750[state / sizeof(*off_802B750)];
-    call_state_handler_sub_802B734(state, handler, (uintptr_t)block);
-}
-
-/* stateMachine_updateAndDispatch_802B734(): the output registers are whatever the state handler leaves. */
+/* stateMachine_updateAndDispatch_802B734(no arguments) */
 Next stateMachine_updateAndDispatch_802B734(void) {
-    update_state_machine(R2);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
+    R0 = update_state_machine(R2, R3, R7);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -5099,7 +5088,7 @@ enum {
 };
 
 /* Move the state structure to its second step (the whole state word is written) and return 0. */
-static u32 set_state_word_to_4(u32 *state_word) {
+u32 set_state_word_to_4(u32 *state_word) {
     *state_word = STATE_SECOND_STEP;
     return 0;
 }
@@ -5112,7 +5101,7 @@ Next stateMachine_setStateWordTo4_802B75C(void) {
 
 /* ── stateMachine_alwaysTrueHandler_802B766 ── */
 /* Constant predicate: always answers 1 (true). */
-static u32 always_true(void) {
+u32 always_true(void) {
     return 1;
 }
 
@@ -5123,37 +5112,65 @@ Next stateMachine_alwaysTrueHandler_802B766(void) {
 }
 
 /* ── chip_previewDispatchStep_802B76C ── */
-/* register form: the handlers are reached through a code address and take the
- * state block in r5, which this function has to hand back to its caller unchanged.
- * They also run 8 bytes down the stack (the original's push {r5,lr}), because a
- * stack address a handler leaves in r3 is returned to the caller. */
-static void call_state_handler(u32 tableOffset, u32 handler, u32 stateBlock) {
-    u32 callerR5 = R5;
-    R0 = tableOffset;
-    R1 = handler;
-    R5 = stateBlock;
-    SP -= 8;
-    GUEST_CALL_ADDR(handler);
-    SP += 8;
-    R5 = callerR5;
-}
+KindEffectResult sub_effect_fade_out(SubEffectFadeWork *effect, u32 *fade_params, u32 *dispatch_leftover);
+void wait_cross_net_ready(Rec_wait_cross_net_ready_comm *comm);
+u32 chip_anim_folder_cycle(ChipPreviewWork *entry_r5);
+PreviewWaitResult update_and_wait(ChipPreviewStepObject *object, u32 background, u32 tile);
+PreviewRegs show_selected_chip(ChipPreviewWork *preview, u32 r7);
+void wait_crossnet_ready_fallback(ChipPreviewWork *state, ScreenFadeResult *fade);
+void advance_state_after_fade(u32 *state_word);
 
-/* Run the current step of the state machine kept at word_2036660.
- * Byte 1 of the block is the step, stored as a byte offset into the handler table:
- * fade-out, cross-net wait, chip animation, chip preview and so on.
- * Always returns 0. */
-static u32 run_current_step_sub_802B76C(void) {
-    u32 stateBlock = A_word_2036660;
-    u32 step = LD8(stateBlock + 1);
-    u32 handler = off_802B784[step / sizeof(*off_802B784)];
+/* Selectors of off_802B784 (a byte offset; the ROM words, in order: 0x0802b7a1, 0x0802b7e1, 0x0802b80d, 0x0802b8e1, 0x0802b921, 0x0802b9b9, 0x0802b9d5). */
+enum {
+    RUN_BATTLE_SUB_EFFECT_FADE_OUT_DISPATCH = 0,
+    RUN_COMM_WAIT_CROSS_NET_READY = 4,
+    RUN_CHIP_ANIM_FOLDER_CYCLE = 8,
+    RUN_CHIP_PREVIEW_PLAY_SOUND_AFTER_DELAY = 12,
+    RUN_CHIP_PREVIEW_SHOW_SELECTED_CHIP = 16,
+    RUN_COMM_WAIT_CROSS_NET_READY_FALLBACK = 20,
+    RUN_CHIP_PREVIEW_WAIT_FOR_FADE_END = 24,
+};
 
-    call_state_handler(step, handler, stateBlock);
+/* Run the current step of the chip preview. The selector is a byte offset into the handler table. Returns 0: not finished. */
+u32 run_current_step_sub_802B76C(u32 background, u32 tile, u32 held_value) {
+    /* what the handlers leave in these is not read after the call */
+    u32 fade_params = background;
+    u32 dispatch_leftover = 0;
+    ChipPreviewWork *work = (ChipPreviewWork *)&word_2036660;
+    ScreenFadeResult fade = {0};
+    switch (work->Step) {
+    case RUN_BATTLE_SUB_EFFECT_FADE_OUT_DISPATCH:
+        sub_effect_fade_out((SubEffectFadeWork *)work, &fade_params, &dispatch_leftover);
+        break;
+    case RUN_COMM_WAIT_CROSS_NET_READY:
+        wait_cross_net_ready((Rec_wait_cross_net_ready_comm *)work);
+        break;
+    case RUN_CHIP_ANIM_FOLDER_CYCLE:
+        chip_anim_folder_cycle(work);
+        break;
+    case RUN_CHIP_PREVIEW_PLAY_SOUND_AFTER_DELAY:
+        update_and_wait((ChipPreviewStepObject *)work, background, tile);
+        break;
+    case RUN_CHIP_PREVIEW_SHOW_SELECTED_CHIP:
+        show_selected_chip(work, held_value);
+        break;
+    case RUN_COMM_WAIT_CROSS_NET_READY_FALLBACK:
+        wait_crossnet_ready_fallback(work, &fade);
+        break;
+    case RUN_CHIP_PREVIEW_WAIT_FOR_FADE_END:
+        advance_state_after_fade((u32 *)work);
+        break;
+    default: /* past the handler table */
+        break;
+    }
     return 0;
 }
 
-/* chip_previewDispatchStep_802B76C() -> r0 = 0 */
+/* chip_previewDispatchStep_802B76C(no arguments) */
 Next chip_previewDispatchStep_802B76C(void) {
-    R0 = run_current_step_sub_802B76C();
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
+    R0 = run_current_step_sub_802B76C(R2, R3, R7);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -5177,25 +5194,11 @@ enum {
     SUBEFFECT_STATE_FADED = 4      /* sub-effect state after the fade out */
 };
 
-/* Sub-effect work block, layout as this function uses it. */
-typedef struct {
-    u8 unk_00;
-    u8 State;
-    union {
-        u8 Step;         /* 0 = fade not started yet */
-        u16 StepAndNext; /* cleared together when leaving the state */
-    };
-    u8 pad_04[3];
-    u8 KindFlag; /* picks which kind effect follows the fade */
-    u8 pad_08[8];
-    u32 Timer;
-} SubEffectFadeWork;
-
 /* Start a screen fade on the first frame; once it has finished, fire the
  * follow-up kind effect and move the sub-effect to state 4.
  * Returns the follow-up effect's result; before the effect is fired, only the
  * second member is meaningful (the leftover of the fade start or fade check). */
-static KindEffectResult sub_effect_fade_out(SubEffectFadeWork *effect, u32 *fade_params, u32 *dispatch_leftover) {
+KindEffectResult sub_effect_fade_out(SubEffectFadeWork *effect, u32 *fade_params, u32 *dispatch_leftover) {
     if (effect->Step == 0) {
         effect->Step = 1;
         call_copy_queue8Bytes(0);
@@ -5250,7 +5253,7 @@ static inline u32 call_comm_checkCrossNetBattleReady_801E754(void) {
 
 /* Wait until the cross-net battle is ready, then pause for a short delay
  * before advancing to the next comm state. */
-static void wait_cross_net_ready(Rec_wait_cross_net_ready_comm *comm) {
+void wait_cross_net_ready(Rec_wait_cross_net_ready_comm *comm) {
     u32 timer;
 
     if (comm->unk_02_u8 == 0) {
@@ -5278,9 +5281,9 @@ Next comm_waitCrossNetReady(void) {
 
 /* ── chipAnimFolderCycle ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void queue_copy_for_state(Rec_queue_copy_for_state_object *object);
+void queue_copy_for_state(ChipPreviewWork *object);
 /* generated wrapper: chip_queueVariantGfxCopy_802B9E4 calls its typed function queue_copy_for_state directly (C values, no guest registers) */
-static inline u32 call_sub_802B9E4(Rec_queue_copy_for_state_object *object) {
+static inline u32 call_sub_802B9E4(ChipPreviewWork *object) {
     queue_copy_for_state(object);
     return (u32)(uintptr_t)object;
 }
@@ -5347,7 +5350,7 @@ enum {
 /* Every 8 frames, show the next chip of the folder: draw its name (and code),
  * then add its row to the list, highlighting the chips in the marked range.
  * Returns what the original leaves in r1. */
-static u32 chip_anim_folder_cycle(Rec_queue_copy_for_state_object *entry_r5) {
+u32 chip_anim_folder_cycle(ChipPreviewWork *entry_r5) {
     SP -= 4; /* the saved return address */
 
     u32 anim = call_sub_802B9E4(entry_r5);
@@ -5406,7 +5409,7 @@ static u32 chip_anim_folder_cycle(Rec_queue_copy_for_state_object *entry_r5) {
 /* chipAnimFolderCycle(r5 = animation state); r4-r7 come back as they went in */
 Next chipAnimFolderCycle(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
-    R1 = chip_anim_folder_cycle(G(Rec_queue_copy_for_state_object, r5));
+    R1 = chip_anim_folder_cycle(G(ChipPreviewWork, r5));
     R4 = r4;
     R5 = r5;
     R6 = r6;
@@ -5450,21 +5453,9 @@ Next chip_drawNameGlyphStrip_802B8B0(void) {
 }
 
 /* ── chip_previewPlaySoundAfterDelay_802B8E0 ── */
-void queue_copy_for_state(Rec_queue_copy_for_state_object *object);
+void queue_copy_for_state(ChipPreviewWork *object);
 u32 bg2_scroll_x_tile(void);
 PreviewFillResult sound_preview_play_if_ready(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
-
-/* layout as this function uses it: the object of one chip preview step */
-typedef struct {
-    u8 unk_00;
-    u8 State;
-    u16 Substate;
-    u8 pad_04[2];
-    u8 TopCell;
-    u8 RowCount;
-    u8 pad_08[8];
-    s32 Timer;
-} ChipPreviewStepObject;
 
 enum {
     PREVIEW_WAIT_FRAMES = 0x18,
@@ -5476,20 +5467,14 @@ enum {
     PREVIEW_WIDTH_TILES = 9
 };
 
-/* Values left behind for the caller: the preview's Y edge, background and tile */
-typedef struct {
-    u32 background;
-    u32 tile;
-} PreviewWaitResult;
-
 /* Run the per-frame graphics copy and count frames. Once the wait is over, call the preview
  * sound hook with a rectangle derived from the object's cells, then move the object to its
  * next state with substate and timer reset. While still waiting, the incoming values are
  * returned unchanged. */
-static PreviewWaitResult update_and_wait(ChipPreviewStepObject *object, u32 background, u32 tile) {
+PreviewWaitResult update_and_wait(ChipPreviewStepObject *object, u32 background, u32 tile) {
     PreviewWaitResult result = {background, tile};
 
-    queue_copy_for_state((Rec_queue_copy_for_state_object *)object);
+    queue_copy_for_state((ChipPreviewWork *)object);
 
     if (++object->Timer < PREVIEW_WAIT_FRAMES) {
         return result;
@@ -5614,24 +5599,19 @@ static inline call_sound_previewPlayIfReady_result call_sound_previewPlayIfReady
 #define NAME_TILES_VRAM      0x6009560
 #define NAME_TILES_SLOT_SIZE (0x48 * 8)
 
-/* Registers the function must leave behind where it differs from what the last call left. */
-typedef struct {
-    u32 r4, r6, r7;
-} PreviewRegs;
-
 /* Advance the chip preview by one frame: on frame 0x10 draw the selected chip's name and
  * play a sound; from frame 0x60 on, finish the preview. r7 is passed in to be preserved. */
-static PreviewRegs show_selected_chip(Rec_queue_copy_for_state_object *preview, u32 r7) {
+PreviewRegs show_selected_chip(ChipPreviewWork *preview, u32 r7) {
     call_sub_802B9E4_result_chip_previewShowSelectedChip updated =
         call_sub_802B9E4_chip_previewShowSelectedChip((uintptr_t)preview);
     PreviewRegs regs = {updated.r4, updated.r6, r7};
 
-    u32 timer = preview->unk_10 + 1;
-    preview->unk_10 = timer;
+    u32 timer = preview->SoundDelay + 1;
+    preview->SoundDelay = timer;
 
     if ((s32)timer >= PREVIEW_END_FRAME) {
-        preview->unk_01 = PREVIEW_STATE_DONE;
-        preview->unk_02 = 0;
+        preview->Step = PREVIEW_STATE_DONE;
+        preview->Timer = 0;
         call_sub_801E780();
 
         u32 scrollTile = call_get_bg2ScrollXTile();
@@ -5639,13 +5619,13 @@ static PreviewRegs show_selected_chip(Rec_queue_copy_for_state_object *preview, 
         regs.r4 = played.r4;
         regs.r6 = played.r6;
     } else if (timer == PREVIEW_SHOW_FRAME) {
-        u32 slot = preview->unk_06;
+        u32 slot = preview->TopCell;
         draw_name_glyph_strip(0xA0AB + 0x12 * slot, slot);
 
         /* Render the chip's name into this slot's tiles. */
         call_chip_SelectNameTextTable_8027D10_result_chip_previewShowSelectedChip name =
-            call_chip_SelectNameTextTable_8027D10_chip_previewShowSelectedChip(preview->unk_04);
-        u32 dest = NAME_TILES_VRAM + NAME_TILES_SLOT_SIZE * preview->unk_06;
+            call_chip_SelectNameTextTable_8027D10_chip_previewShowSelectedChip(preview->Unk_04);
+        u32 dest = NAME_TILES_VRAM + NAME_TILES_SLOT_SIZE * preview->TopCell;
         call_renderTextGfx_8045F8C_result_chip_previewShowSelectedChip rendered =
             call_renderTextGfx_8045F8C_chip_previewShowSelectedChip(name.text_table, name.index, A_byte_203C4E0, dest,
                                                                     9, 1, A_dword_86B7AE0, 0);
@@ -5658,7 +5638,7 @@ static PreviewRegs show_selected_chip(Rec_queue_copy_for_state_object *preview, 
 
 /* chip_previewShowSelectedChip(r5 = preview work struct) */
 Next chip_previewShowSelectedChip(void) {
-    PreviewRegs regs = show_selected_chip(G(Rec_queue_copy_for_state_object, R5), R7);
+    PreviewRegs regs = show_selected_chip(G(ChipPreviewWork, R5), R7);
     R4 = regs.r4;
     R6 = regs.r6;
     R7 = regs.r7;
@@ -5684,20 +5664,20 @@ enum { COMM_STEP_AFTER_FALLBACK = 0x18, FALLBACK_FADE_TYPE = 0x10, FALLBACK_FADE
 
 /* Check whether the CrossNet battle is ready. When the check returns 0,
  * advance to step 0x18, reset the timer and start a screen fade. */
-static void wait_crossnet_ready_fallback(Rec_wait_crossnet_ready_fallback_state *state, ScreenFadeResult *fade) {
+void wait_crossnet_ready_fallback(ChipPreviewWork *state, ScreenFadeResult *fade) {
     if (call_comm_checkCrossNetBattleReady_801E754_comm_waitCrossNetReadyFallback() != 0) {
         return;
     }
 
-    state->unk_01 = COMM_STEP_AFTER_FALLBACK;
-    state->unk_02 = 0;
+    state->Step = COMM_STEP_AFTER_FALLBACK;
+    state->Timer = 0;
     call_SetScreenFade_comm_waitCrossNetReadyFallback(FALLBACK_FADE_TYPE, FALLBACK_FADE_SPEED, fade);
 }
 
 /* comm_waitCrossNetReadyFallback(r5 = comm state block) */
 Next comm_waitCrossNetReadyFallback(void) {
     ScreenFadeResult fade = FADE_NOT_CALLED;
-    wait_crossnet_ready_fallback(G(Rec_wait_crossnet_ready_fallback_state, R5), &fade);
+    wait_crossnet_ready_fallback(G(ChipPreviewWork, R5), &fade);
     R3 = (R3 & ~fade.done_mask) | fade.slot_offset;
     R2 = (R2 & ~fade.done_mask) | fade.fade_params;
     RETURN_TO_CALLER();
@@ -5714,7 +5694,7 @@ enum {
 
 /* Wait for the screen fade: once no fade is running, advance the caller's
  * state word. While a fade is still active, nothing is changed. */
-static void advance_state_after_fade(u32 *state_word) {
+void advance_state_after_fade(u32 *state_word) {
     if (!screen_fade_active_flag()) {
         *state_word = STATE_AFTER_FADE;
     }
@@ -5744,8 +5724,8 @@ static inline void call_copy_queue8Bytes_sub_802B9E4(u32 index) {
 
 /* Unless either of the low two bits of the word at +0xC is set, queue the 8-byte
  * copy selected by bits 4-5 of that word (selection 3 uses the same entry as 1). */
-void queue_copy_for_state(Rec_queue_copy_for_state_object *object) {
-    u32 state = object->unk_0C;
+void queue_copy_for_state(ChipPreviewWork *object) {
+    u32 state = object->FrameCount;
 
     if ((state & COPY_BLOCK_MASK) != 0) {
         return;
@@ -5763,7 +5743,7 @@ void queue_copy_for_state(Rec_queue_copy_for_state_object *object) {
 Next chip_queueVariantGfxCopy_802B9E4(void) {
     u32 saved_r0 = R0;
     u32 saved_r1 = R1;
-    queue_copy_for_state(G(Rec_queue_copy_for_state_object, R5));
+    queue_copy_for_state(G(ChipPreviewWork, R5));
     R0 = saved_r0;
     R1 = saved_r1;
     RETURN_TO_CALLER();
@@ -8442,44 +8422,57 @@ Next battle_setDamageTakenComparison(void) {
 }
 
 /* ── battle_updatePhaseState ── */
-/* battle_updatePhaseState (0802CB78): flag the phase update as pending, run the
- * handler picked from the table by the current phase byte, then return the pending
- * flag (r0) and the byte at +7 (r1) as the original does. */
+void store_four_at(u32 *state_word);
+void run_object_effect_handler(Rec_run_object_effect_handler_object *object, KindEffectSpawner *spawner,
+                               Rec_dispatch_state_handler_obj *substate_object, RandomPairObject *pair_object,
+                               Rec_object_state_delay_tick_object *delay_object,
+                               Rec_set_byte_2036847_for_state_block *marker_block, bool overflow, u32 substate_value,
+                               u32 *shared_value, u32 *pair_bcd_value);
+void clear_phase_flag_byte4(Rec_clear_phase_flag_byte4_base *base);
 
-/* register form: the table handler is entered with r0 = phase, r1 = its table entry and
- * r5 = the phase block base, as the original sets them before bx r1. The original pops the
- * caller's r5 after the handler returns, so this helper saves it and restores it too. */
-static void call_phase_handler(u32 handler_address, u32 phase) {
-    u32 caller_r5 = R5;
-    R0 = phase;
-    R1 = handler_address;
-    R5 = A_dword_203EAD0;
-    GUEST_CALL_ADDR(handler_address);
-    R5 = caller_r5;
-}
+/* Selectors of off_802CB94 (a byte offset; the ROM words, in order: 0x0802cba5, 0x0802cbad, 0x0802ccaf). */
+enum {
+    RUN_BATTLE_SET_R5_WORD_TO4 = 0,
+    RUN_BATTLE_DISPATCH_BY_STATE_BYTE1 = 4,
+    RUN_BATTLE_CLEAR_PHASE_FLAG_BYTE4 = 8,
+};
 
-PhaseUpdateResult update_phase_state(void) {
+/* Run the current step of the damage totals prompt. Returns whether it is still pending, and its outcome. */
+PhaseUpdateResult update_phase_state(u32 substate_value) {
+    /* what the handlers leave in these is not read after the call */
+    u32 shared_value = 0;
+    u32 pair_bcd_value = 0;
     PhaseUpdateResult result;
-    u32 phase_index;
-    u32 handler_address;
-
-    /* Mark the phase update as pending before the handler runs. */
     dword_203EAD4.unk_00 = 1;
-
-    /* The table is indexed by the raw phase byte, exactly as the original does. */
-    phase_index = dword_203EAD0.unk_00_u8;
-    handler_address = off_802CB94[phase_index / sizeof(*off_802CB94)];
-    call_phase_handler(handler_address, phase_index);
-
+    switch (dword_203EAD0.unk_00_u8) {
+    case RUN_BATTLE_SET_R5_WORD_TO4:
+        store_four_at((u32 *)&dword_203EAD0);
+        break;
+    case RUN_BATTLE_DISPATCH_BY_STATE_BYTE1:
+        run_object_effect_handler(
+            (Rec_run_object_effect_handler_object *)&dword_203EAD0, (KindEffectSpawner *)&dword_203EAD0,
+            (Rec_dispatch_state_handler_obj *)&dword_203EAD0, (RandomPairObject *)&dword_203EAD0,
+            (Rec_object_state_delay_tick_object *)&dword_203EAD0, (Rec_set_byte_2036847_for_state_block *)&byte_2036840,
+            false, substate_value, &shared_value, &pair_bcd_value);
+        break;
+    case RUN_BATTLE_CLEAR_PHASE_FLAG_BYTE4:
+        clear_phase_flag_byte4((Rec_clear_phase_flag_byte4_base *)&dword_203EAD0);
+        break;
+    default: /* past the handler table */
+        break;
+    }
     result.pending = dword_203EAD4.unk_00;
     result.outcome = dword_203EAD4.unk_03;
     return result;
 }
 
+/* battle_updatePhaseState(no arguments) */
 Next battle_updatePhaseState(void) {
-    PhaseUpdateResult result = update_phase_state();
+    u32 saved_r5 = R5;
+    PhaseUpdateResult result = update_phase_state(R4);
     R0 = result.pending;
     R1 = result.outcome;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -8489,7 +8482,7 @@ Next battle_updatePhaseState(void) {
 enum { STATE_SECOND_ENTRY_STEPS_CLEARED = 4 };
 
 /* Puts the state word into its second state and clears the three bytes that follow the state byte. */
-static void store_four_at(u32 *state_word) {
+void store_four_at(u32 *state_word) {
     *state_word = STATE_SECOND_ENTRY_STEPS_CLEARED;
 }
 
@@ -8517,11 +8510,11 @@ u32 object_state_delay_tick(Rec_object_state_delay_tick_object *object,
 
 /* Runs the effect step selected by the object's step byte. The different views all refer to
  * the same object. */
-static void run_object_effect_handler(Rec_run_object_effect_handler_object *object, KindEffectSpawner *spawner,
-                                      Rec_dispatch_state_handler_obj *substate_object, RandomPairObject *pair_object,
-                                      Rec_object_state_delay_tick_object *delay_object,
-                                      Rec_set_byte_2036847_for_state_block *marker_block, bool overflow,
-                                      u32 substate_value, u32 *shared_value, u32 *pair_bcd_value) {
+void run_object_effect_handler(Rec_run_object_effect_handler_object *object, KindEffectSpawner *spawner,
+                               Rec_dispatch_state_handler_obj *substate_object, RandomPairObject *pair_object,
+                               Rec_object_state_delay_tick_object *delay_object,
+                               Rec_set_byte_2036847_for_state_block *marker_block, bool overflow, u32 substate_value,
+                               u32 *shared_value, u32 *pair_bcd_value) {
     switch (object->unk_01) {
     case STEP_SPAWN_EFFECT: {
         SpawnedKindEffect spawned = spawn_kindEffect40_at_object_pos(spawner, overflow);
@@ -8803,7 +8796,7 @@ Next object_stateDelayTick(void) {
 /* Clear the phase-flag byte at offset 4 of the struct pointed to by base.
  * The original stores 0 there (and sets N/Z from the zero it moved into r0,
  * but those are clobbered by contract). */
-static void clear_phase_flag_byte4(Rec_clear_phase_flag_byte4_base *base) {
+void clear_phase_flag_byte4(Rec_clear_phase_flag_byte4_base *base) {
     base->unk_04 = 0;
 }
 
@@ -10979,52 +10972,48 @@ Next battle_clearAIDataStateBlock(void) {
 }
 
 /* ── ai_tickPlayerCustomState ── */
-/* State block of this AI routine, inside the object's AI data */
-#define AI_CUSTOM_STATE_OFFSET   0xF0
-#define AI_CUSTOM_WORK_OFFSET    0xA0
-#define oCustomState_Step        0x0 /* byte offset into the step handler table */
-#define oCustomState_Initialized 0x8
+ChipStepOutcome try_attack_chip_on_target(AiCustomState *aiState, BattleObject *obj, u32 heldTarget, u32 heldOther,
+                                          u32 callerCollision, u32 callerPointer, u32 callerValueA, u32 callerValueB,
+                                          u32 *chipExtra);
+u32 ai_pick_random_row_object(BattleObject *obj, AiCustomState *ai_state);
+void pick_target_panel_and_start_attack(BattleObject *user, AiCustomState *ai_state, AIAttackVars *attack_vars,
+                                        const u32 *default_filters, const u32 *alt_filters, u32 carried_value);
 
-/* Step 8: ai_pickTargetPanelAndStartAttack */
-#define CUSTOM_STEP_PICK_TARGET_PANEL 8
+/* Selectors of off_802D34C (a byte offset; the ROM words, in order: 0x0802d359, 0x0802d3a9, 0x0802d3cb). */
+enum {
+    RUN_PLAYER_AI_STEP_TRY_ATTACK_CHIP_ON_TARGET = 0,
+    RUN_BATTLE_AI_PICK_RANDOM_ROW_OBJECT = 4,
+    RUN_AI_PICK_TARGET_PANEL_AND_START_ATTACK_ai_tickPlayerCustomState = 8,
+};
 
-/* register form: the step handlers take the state block in r6 and the work area in r7,
- * and r4, r6 and r7 must be restored after the call (the handlers may change them). */
-static void call_custom_step(u32 handler, u32 step, u32 state, u32 work) {
-    u32 saved_r4 = R4;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
-
-    R0 = step;
-    R1 = handler;
-    R6 = state;
-    R7 = work;
-    GUEST_CALL_ADDR(handler);
-
-    R4 = saved_r4;
-    R6 = saved_r6;
-    R7 = saved_r7;
-}
-
-/* Run one tick of the player AI's custom state: set it up on first use,
- * then run the handler for the current step. */
-void tick_player_custom_state(BattleObject *object) {
-    u32 state = (uintptr_t)object->AIDataPtr + AI_CUSTOM_STATE_OFFSET;
-    u32 work = (uintptr_t)object->AIDataPtr + AI_CUSTOM_WORK_OFFSET;
-
-    if (LD8(state + oCustomState_Initialized) == 0) {
-        ST8(state + oCustomState_Initialized, 1);
-        ST16(state + oCustomState_Step, CUSTOM_STEP_PICK_TARGET_PANEL);
+/* Tick the player AI's custom screen state: start it with the step that picks a target panel, then run its step. */
+u32 tick_player_custom_state(BattleObject *object) {
+    /* what the handlers leave in these is not read after the call */
+    u32 chipExtra = 0;
+    AiCustomState *state = (AiCustomState *)object->AIDataPtr->pad_F0;
+    AIAttackVars *attack = (AIAttackVars *)object->AIDataPtr->AttackVars;
+    if (state->Started == 0) {
+        state->Started = TRUE;
+        state->Unk_00 = RUN_AI_PICK_TARGET_PANEL_AND_START_ATTACK_ai_tickPlayerCustomState;
     }
-
-    u32 step = LD8(state + oCustomState_Step);
-    u32 handler = off_802D34C[step / sizeof(*off_802D34C)];
-    call_custom_step(handler, step, state, work);
+    switch (state->Step) {
+    case RUN_PLAYER_AI_STEP_TRY_ATTACK_CHIP_ON_TARGET:
+        return try_attack_chip_on_target(state, object, 0, (uintptr_t)attack, 0, 0, 0, 0, &chipExtra).started;
+    case RUN_BATTLE_AI_PICK_RANDOM_ROW_OBJECT:
+        return ai_pick_random_row_object(object, state);
+    case RUN_AI_PICK_TARGET_PANEL_AND_START_ATTACK_ai_tickPlayerCustomState:
+        pick_target_panel_and_start_attack(object, state, attack, byte_802D410, byte_802D420, 0);
+        return AI_STEP_PICKED_PANEL;
+    default: /* past the handler table */
+        return 0;
+    }
 }
 
-/* ai_tickPlayerCustomState(r5 = battle object); r0, r1, r3 etc. are left by the step handler */
+/* ai_tickPlayerCustomState(r5 = the object) */
 Next ai_tickPlayerCustomState(void) {
-    tick_player_custom_state(G(BattleObject, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r11 = R11, saved_r12 = R12;
+    R0 = tick_player_custom_state(G(BattleObject, R5));
+    R4 = saved_r4, R5 = saved_r5, R7 = saved_r7, R8 = saved_r8, R9 = saved_r9, R11 = saved_r11, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 
@@ -11054,9 +11043,9 @@ enum {
  * otherwise to the "give up" step.
  * chipExtra receives the chip hand address or the attack boost; it is not
  * written when the target is protected. */
-ChipStepOutcome try_attack_chip_on_target(Rec_try_attack_chip_on_target_aiState *aiState, BattleObject *obj,
-                                          u32 heldTarget, u32 heldOther, u32 callerCollision, u32 callerPointer,
-                                          u32 callerValueA, u32 callerValueB, u32 *chipExtra) {
+ChipStepOutcome try_attack_chip_on_target(AiCustomState *aiState, BattleObject *obj, u32 heldTarget, u32 heldOther,
+                                          u32 callerCollision, u32 callerPointer, u32 callerValueA, u32 callerValueB,
+                                          u32 *chipExtra) {
     ChipStepOutcome result;
     u32 searchedTarget = heldTarget;
 
@@ -11064,7 +11053,7 @@ ChipStepOutcome try_attack_chip_on_target(Rec_try_attack_chip_on_target_aiState 
     result.heldOther = heldOther;
 
     /* The target is only checked during the first phases */
-    if (aiState->unk_04 <= LAST_TARGET_CHECK_PHASE) {
+    if (aiState->Unk_04 <= LAST_TARGET_CHECK_PHASE) {
         u32 targetX, targetY;
         get_target_object_pos(obj, &targetX, &targetY);
 
@@ -11073,7 +11062,7 @@ ChipStepOutcome try_attack_chip_on_target(Rec_try_attack_chip_on_target_aiState 
 
         if (found.actor != NULL) {
             if (found.actor->CollisionDataPtr->ObjectFlags1 & TARGET_NO_ATTACK_FLAG) {
-                aiState->unk_00 = AI_STEP_GIVE_UP;
+                aiState->Unk_00 = AI_STEP_GIVE_UP;
                 result.started = 0;
                 result.detail = TARGET_NO_ATTACK_FLAG;
                 result.last = found.slot;
@@ -11096,23 +11085,23 @@ ChipStepOutcome try_attack_chip_on_target(Rec_try_attack_chip_on_target_aiState 
         *chipExtra = attack.attack_boost;
 
         if (attack.chip_id != NO_CHIP) {
-            aiState->unk_04 = 0;
-            aiState->unk_00 = AI_STEP_ATTACK_STARTED;
+            aiState->Unk_04 = 0;
+            aiState->Unk_00 = AI_STEP_ATTACK_STARTED;
             result.started = 1;
             return result;
         }
     }
 
     /* No chip in hand, or it could not be executed */
-    aiState->unk_00 = AI_STEP_GIVE_UP;
+    aiState->Unk_00 = AI_STEP_GIVE_UP;
     result.started = 0;
     return result;
 }
 
 /* playerAI_stepTryAttackChipOnTarget(r5 = battle object, r6 = AI step state) -> r0 */
 Next playerAI_stepTryAttackChipOnTarget(void) {
-    ChipStepOutcome result = try_attack_chip_on_target(G(Rec_try_attack_chip_on_target_aiState, R6),
-                                                       G(BattleObject, R5), R4, R7, R8, R9, R11, R12, &R2);
+    ChipStepOutcome result =
+        try_attack_chip_on_target(G(AiCustomState, R6), G(BattleObject, R5), R4, R7, R8, R9, R11, R12, &R2);
     R0 = result.started;
     R4 = result.heldTarget;
     R7 = result.heldOther;
@@ -11131,19 +11120,19 @@ enum {
 
 /* Try to pick a panel in the object's row. Done (with the counter reset) if the pick found one or the counter has
  * passed its limit; the limit check skips the pick. */
-static u32 ai_pick_random_row_object(BattleObject *obj, Rec_ai_pick_random_row_object_ai_state *ai_state) {
-    ai_state->unk_00 = ROW_PICK_AI_ACTION;
-    if (ai_state->unk_04 <= ROW_PICK_ATTEMPT_LIMIT &&
+u32 ai_pick_random_row_object(BattleObject *obj, AiCustomState *ai_state) {
+    ai_state->Unk_00 = ROW_PICK_AI_ACTION;
+    if (ai_state->Unk_04 <= ROW_PICK_ATTEMPT_LIMIT &&
         pick_random_row_object_field(obj->PanelY, obj).column_or_count == 0) {
         return ROW_PICK_RETRY;
     }
-    ai_state->unk_04 = 0;
+    ai_state->Unk_04 = 0;
     return ROW_PICK_DONE;
 }
 
 /* battle_aiPickRandomRowObject(r5 = battle object, r6 = AI state) -> r0 */
 Next battle_aiPickRandomRowObject(void) {
-    R0 = ai_pick_random_row_object(G(BattleObject, R5), G(Rec_ai_pick_random_row_object_ai_state, R6));
+    R0 = ai_pick_random_row_object(G(BattleObject, R5), G(AiCustomState, R6));
     RETURN_TO_CALLER();
 }
 
@@ -11166,9 +11155,8 @@ enum {
 
 /* Pick a random target panel and start an attack against it, then advance the AI to its next step.
  * carried_value is handed on to the attack setup. */
-void pick_target_panel_and_start_attack(BattleObject *user, Rec_pick_target_panel_and_start_attack_ai_state *ai_state,
-                                        AIAttackVars *attack_vars, const u32 *default_filters, const u32 *alt_filters,
-                                        u32 carried_value) {
+void pick_target_panel_and_start_attack(BattleObject *user, AiCustomState *ai_state, AIAttackVars *attack_vars,
+                                        const u32 *default_filters, const u32 *alt_filters, u32 carried_value) {
     u32 object_flags = object_read_flags(user);
 
     /* Panel requirements for the random pick; they depend on the object's flags and alliance. */
@@ -11190,15 +11178,15 @@ void pick_target_panel_and_start_attack(BattleObject *user, Rec_pick_target_pane
                                carried_value, (uintptr_t)attack_vars);
 
     /* Advance the AI to its next step and reset the halfword at the start of its state. */
-    ai_state->unk_04++;
-    ai_state->unk_00 = 0;
+    ai_state->Unk_04++;
+    ai_state->Unk_00 = 0;
 }
 
 /* ai_pickTargetPanelAndStartAttack(r5 = object, r6 = AI state, r7 = attack vars) -> r0 = 3 */
 Next ai_pickTargetPanelAndStartAttack(void) {
     u32 saved_r4 = R4, saved_r7 = R7, saved_r5 = R5;
-    pick_target_panel_and_start_attack(G(BattleObject, R5), G(Rec_pick_target_panel_and_start_attack_ai_state, R6),
-                                       G(AIAttackVars, R7), G(u32, A_byte_802D410), G(u32, A_byte_802D420), R4);
+    pick_target_panel_and_start_attack(G(BattleObject, R5), G(AiCustomState, R6), G(AIAttackVars, R7),
+                                       G(u32, A_byte_802D410), G(u32, A_byte_802D420), R4);
     R4 = saved_r4;
     R7 = saved_r7;
     R0 = 3;
@@ -11371,44 +11359,41 @@ Next battle_pickRandomTargetPanel(void) {
 }
 
 /* ── playerAI_dispatchPickStateStep_802D4C6 ── */
-/* Calls one pick-state handler through its code address, as the original's
- * `mov lr, pc; bx r1` does. The handler gets r0 = state byte, r1 = its address,
- * r6/r7 = the two AI data pointers, and the other registers as the caller left them. */
-static void invoke_pick_handler(
-    u32 handler, u32 state, u32 state_ptr,
-    u32 ai_ptr) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state;
-    R1 = handler;
-    R6 = state_ptr;
-    R7 = ai_ptr;
-    GUEST_CALL_ADDR(handler);
+AiChipChoice ai_decide_chip_attack(u32 sound_param, BattleObject *obj, AiCustomState *ai_state,
+                                   AIAttackVars *attack_vars);
+RowPickAttempt try_pick_row_object(BattleObject *battle_object, AiCustomState *pick_state, AIAttackVars *attack_vars);
+void pick_target_panel_and_start_attack(BattleObject *user, AiCustomState *ai_state, AIAttackVars *attack_vars,
+                                        const u32 *default_filters, const u32 *alt_filters, u32 carried_value);
+
+/* Selectors of off_802D4E4 (a byte offset; the ROM words, in order: 0x0802d4f1, 0x0802d589, 0x0802d3cb). */
+enum {
+    RUN_PLAYER_AI_START_RANDOM_CHIP_UNLESS_TARGET_FLAG200 = 0,
+    RUN_AI_TRY_PICK_ROW_OBJECT = 4,
+    RUN_AI_PICK_TARGET_PANEL_AND_START_ATTACK = 8,
+};
+
+/* Run the current step of the player AI's chip choice. */
+u32 dispatch_pick_state_step(BattleObject *object) {
+    AiCustomState *state = (AiCustomState *)object->AIDataPtr->pad_F0;
+    AIAttackVars *attack = (AIAttackVars *)object->AIDataPtr->AttackVars;
+    switch (state->Step) {
+    case RUN_PLAYER_AI_START_RANDOM_CHIP_UNLESS_TARGET_FLAG200:
+        return ai_decide_chip_attack(0, object, state, attack).used_chip;
+    case RUN_AI_TRY_PICK_ROW_OBJECT:
+        return try_pick_row_object(object, state, attack).status;
+    case RUN_AI_PICK_TARGET_PANEL_AND_START_ATTACK:
+        pick_target_panel_and_start_attack(object, state, attack, byte_802D410, byte_802D420, 0);
+        return AI_STEP_PICKED_PANEL;
+    default: /* past the handler table */
+        return 0;
+    }
 }
 
-/* Reads the AI state byte and calls the matching pick-state handler.
- * The state byte is used as a byte offset into the handler table, not as an index. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void dispatch_pick_state_step(BattleObject *battle_object) {
-    u32 kept_r4 = R4;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)battle_object;
-    AIData *ai_data = battle_object->AIDataPtr;
-    u8 *state_ptr = G(u8, (uintptr_t)ai_data + 0xF0); /* the original subtracts 0xF, then adds 0xFF */
-    u32 ai_ptr = (uintptr_t)ai_data + 0xA0;
-    u32 state = *state_ptr;
-    u32 handler = off_802D4E4[state / sizeof(*off_802D4E4)];
-    invoke_pick_handler(handler, state, (u32)(uintptr_t)state_ptr, ai_ptr);
-    R4 = kept_r4;
-}
-
-/* Adapter: the original pops r4, r6, r7 and lr from the stack after the handler returns,
- * so restore them to their entry values before returning. */
+/* playerAI_dispatchPickStateStep_802D4C6(r5 = the object) */
 Next playerAI_dispatchPickStateStep_802D4C6(void) {
-    u32 entry_r4 = R4, entry_r6 = R6, entry_r7 = R7, return_lr = LR;
-    dispatch_pick_state_step(G(BattleObject, R5));
-    R4 = entry_r4;
-    R6 = entry_r6;
-    R7 = entry_r7;
-    LR = return_lr;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
+    R0 = dispatch_pick_state_step(G(BattleObject, R5));
+    R4 = saved_r4, R5 = saved_r5, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -11468,17 +11453,16 @@ static bool target_panel_has_flagged_actor(BattleObject *obj) {
 }
 
 /* Roll a random chip and load its attack parameters into the attack variables. */
-static AiChipChoice set_up_random_chip(BattleObject *obj, Rec_ai_decide_chip_attack_ai_state *ai_state,
-                                       Rec_set_up_random_chip_attack_vars *attack_vars) {
-    ai_state->unk_04 = 0;
+static AiChipChoice set_up_random_chip(BattleObject *obj, AiCustomState *ai_state, AIAttackVars *attack_vars) {
+    ai_state->Unk_04 = 0;
 
     u32 roll_quotient;
     u32 chip_id = pick_random_entry_by_stat_tier(obj, &roll_quotient);
     attack_vars->ChipID = chip_id;
 
     const RandomChipRecord *chip = (const RandomChipRecord *)chip_data_ptr_getChip8021DA8(chip_id).addr;
-    attack_vars->AiDifficultyTier = chip->DifficultyTier;
-    attack_vars->AttackBoost2 = chip->AttackBoost;
+    attack_vars->AttackVariant = chip->DifficultyTier;
+    attack_vars->BoostTimerAndStepIndexes = chip->AttackBoost;
     attack_vars->Damage = chip->Damage;
     attack_vars->ExtraDamage = chip->ExtraDamage | EXTRA_DAMAGE_FLAG;
 
@@ -11491,34 +11475,34 @@ static AiChipChoice set_up_random_chip(BattleObject *obj, Rec_ai_decide_chip_att
     set_object_attack(obj, chip->AttackType, SET_ATTACK5_ATTACK_VARS_UNK_1C);
 
     attack_vars->PwrAtkState = chip->PwrAtkState;
-    ai_state->unk_00 = AI_STEP_ATTACK;
+    ai_state->Unk_00 = AI_STEP_ATTACK;
 
     return (AiChipChoice){.used_chip = 1};
 }
 
 /* A flagged actor is on the target's panel: hold the chip and wait. */
-static AiChipChoice wait_before_attacking(BattleObject *obj, Rec_ai_decide_chip_attack_ai_state *ai_state) {
-    ai_state->unk_00 = AI_STEP_WAIT;
+static AiChipChoice wait_before_attacking(BattleObject *obj, AiCustomState *ai_state) {
+    ai_state->Unk_00 = AI_STEP_WAIT;
 
     u8 delay_selector = get_alliance_navi_stats_byte(obj, NAVI_STAT_DELAY_SELECTOR);
     u32 delay = delay_selector;
     if (delay_selector == DELAY_SELECTOR_QUICK_FIRST || delay_selector == DELAY_SELECTOR_QUICK_SECOND) {
         delay = ATTACK_DELAY_QUICK;
     }
-    ai_state->unk_06 = delay;
+    ai_state->Unk_06 = delay;
 
     return (AiChipChoice){.used_chip = 0};
 }
 
 /* AI chip decision: play the sound once, then either wait or set up a random chip attack. */
-AiChipChoice ai_decide_chip_attack(u32 sound_param, BattleObject *obj, Rec_ai_decide_chip_attack_ai_state *ai_state,
-                                   Rec_set_up_random_chip_attack_vars *attack_vars) {
-    if (ai_state->unk_08 == 0) {
-        ai_state->unk_08 = 1;
+AiChipChoice ai_decide_chip_attack(u32 sound_param, BattleObject *obj, AiCustomState *ai_state,
+                                   AIAttackVars *attack_vars) {
+    if (ai_state->Started == 0) {
+        ai_state->Started = 1;
         play_sound_effect(AI_ATTACK_SOUND, sound_param);
     }
 
-    if (ai_state->unk_04 <= MAX_COUNT_FOR_TARGET_CHECK && target_panel_has_flagged_actor(obj)) {
+    if (ai_state->Unk_04 <= MAX_COUNT_FOR_TARGET_CHECK && target_panel_has_flagged_actor(obj)) {
         return wait_before_attacking(obj, ai_state);
     }
 
@@ -11526,8 +11510,7 @@ AiChipChoice ai_decide_chip_attack(u32 sound_param, BattleObject *obj, Rec_ai_de
 }
 
 Next playerAI_startRandomChipUnlessTargetFlag200_802D4F0(void) {
-    AiChipChoice choice = ai_decide_chip_attack(R2, G(BattleObject, R5), G(Rec_ai_decide_chip_attack_ai_state, R6),
-                                                G(Rec_set_up_random_chip_attack_vars, R7));
+    AiChipChoice choice = ai_decide_chip_attack(R2, G(BattleObject, R5), G(AiCustomState, R6), G(AIAttackVars, R7));
     R0 = choice.used_chip;
     RETURN_TO_CALLER();
 }
@@ -11537,32 +11520,26 @@ RowPickRegs pick_random_row_object_field(u32 row, BattleObject *object);
 
 enum { PICK_FAILED = 0, PICK_KEEP_TRYING = 2, PICK_STATE_AFTER_GIVE_UP = 8 };
 
-typedef struct {
-    u32 status;
-    RowPickRegs pick;
-} RowPickAttempt;
-
 /* ai_tryPickRowObject: 0802D588-0802D5A8 THUMB, bn6f asm03_0.s:16471.
  * Picks a random object in the battle object's row and counts down the attempt
  * counter of the pick state. The status says to keep trying while attempts remain.
  * If nothing was picked or the attempts ran out, the pick state moves on and the
  * status is failure. The rest of the picker's result is handed back to the caller. */
-RowPickAttempt try_pick_row_object(BattleObject *battle_object, Rec_try_pick_row_object_pick_state *pick_state,
-                                   AIAttackVars *attack_vars) {
+RowPickAttempt try_pick_row_object(BattleObject *battle_object, AiCustomState *pick_state, AIAttackVars *attack_vars) {
     RowPickAttempt attempt;
     attempt.pick = pick_random_row_object_field(battle_object->PanelY, battle_object);
 
     if (attempt.pick.column_or_count == 0) {
-        pick_state->unk_00 = PICK_STATE_AFTER_GIVE_UP;
+        pick_state->Unk_00 = PICK_STATE_AFTER_GIVE_UP;
         attempt.status = PICK_FAILED;
         return attempt;
     }
 
     /* Count down one attempt. The 16-bit store truncates; the zero test uses the 32-bit difference. */
-    u32 attempts_left = pick_state->unk_06 - 1;
-    pick_state->unk_06 = attempts_left;
+    u32 attempts_left = pick_state->Unk_06 - 1;
+    pick_state->Unk_06 = attempts_left;
     if (attempts_left == 0) {
-        pick_state->unk_00 = PICK_STATE_AFTER_GIVE_UP;
+        pick_state->Unk_00 = PICK_STATE_AFTER_GIVE_UP;
         attempt.status = PICK_FAILED;
         return attempt;
     }
@@ -11574,8 +11551,7 @@ RowPickAttempt try_pick_row_object(BattleObject *battle_object, Rec_try_pick_row
 /* ai_tryPickRowObject(r5 = battle object, r6 = pick state) -> r0 */
 Next ai_tryPickRowObject(void) {
     u32 attack_vars = R7;
-    RowPickAttempt attempt =
-        try_pick_row_object(G(BattleObject, R5), G(Rec_try_pick_row_object_pick_state, R6), G(AIAttackVars, R7));
+    RowPickAttempt attempt = try_pick_row_object(G(BattleObject, R5), G(AiCustomState, R6), G(AIAttackVars, R7));
     R0 = attempt.status;
     R7 = attack_vars;
     RETURN_TO_CALLER();

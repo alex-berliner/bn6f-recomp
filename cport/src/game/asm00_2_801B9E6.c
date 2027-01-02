@@ -4839,34 +4839,43 @@ Next event_raiseFlag8000AndDispatch_801CEFA(void) {
 }
 
 /* ── state_dispatchHandler_801CF0E ── */
-/* Handler table: entry i holds the Thumb address (low bit set) of the handler for state i. */
+u32 queue_map_fills(Rec_queue_map_fills_r7 *block);
+void queue_object_sprites(const Rec_queue_object_sprites_obj *obj);
+u32 draw_bg_counter_step(u32 counter);
 
-/* Returns the address of the handler for the current state byte, from the table. */
-static u32 state_handler_address(void) {
-    u8 state = byte_2036848;
-    return off_801CF28[state];
-}
+/* Selectors of off_801CF28 (an index; the ROM words, in order: 0x0801cf3d, 0x0801cf3d, 0x0801cf3d, 0x0801cf9f, 0x0801d049). */
+enum {
+    RUN_DMA_FILL_MAP_TILES = 0,
+    RUN_DMA_FILL_MAP_TILES_1 = 1,
+    RUN_DMA_FILL_MAP_TILES_2 = 2,
+    RUN_SPRITE_QUEUE_OBJECT_OAM_PARTS = 3,
+    RUN_E_BG_COUNTER_DRAW_STEP = 4,
+};
 
-/* register form: the handler expects r7 = state block base (A_byte_2036840) and r1 = the
- * table address, as the original sets them before bx. The dispatcher's own r7 is
- * preserved for its caller, so it is read here and restored after the call. */
-static void call_state_handler_state_dispatchHandler_801CF0E(u32 handler_address) {
-    u32 caller_r7 = R7;
-    R7 = A_byte_2036840;
-    R1 = A_off_801CF28;
-    GUEST_CALL_ADDR(handler_address);
-    R7 = caller_r7;
-}
-
-/* Calls the handler for the current state byte. */
+/* Draw the counter in the style that is set (an index into the handler table). */
 static void dispatch_current_state(void) {
-    call_state_handler_state_dispatchHandler_801CF0E(state_handler_address());
+    switch (byte_2036848) {
+    case RUN_DMA_FILL_MAP_TILES:
+    case RUN_DMA_FILL_MAP_TILES_1:
+    case RUN_DMA_FILL_MAP_TILES_2:
+        queue_map_fills((Rec_queue_map_fills_r7 *)&byte_2036840);
+        break;
+    case RUN_SPRITE_QUEUE_OBJECT_OAM_PARTS:
+        queue_object_sprites((Rec_queue_object_sprites_obj *)&byte_2036840);
+        break;
+    case RUN_E_BG_COUNTER_DRAW_STEP:
+        draw_bg_counter_step((uintptr_t)&byte_2036840);
+        break;
+    default: /* past the handler table */
+        break;
+    }
 }
 
-/* state_dispatchHandler_801CF0E: 0801CF0E-0801CF3C THUMB, bn6f asm00_2.s:30058
- * Calls the handler for the current state byte, then returns to the caller. */
+/* state_dispatchHandler_801CF0E(no arguments) */
 Next state_dispatchHandler_801CF0E(void) {
+    u32 saved_r7 = R7, saved_r11 = R11, saved_sp = SP;
     dispatch_current_state();
+    R7 = saved_r7, R11 = saved_r11, SP = saved_sp;
     RETURN_TO_CALLER();
 }
 
@@ -4957,7 +4966,7 @@ enum {
 /* Queues the sprite parts of an object: a run of narrow parts stepping 8 pixels to the right, then up
  * to two wide parts and an end part, chosen by the bytes at +0xA, +0xB and +0xC. A wide part with a
  * count below a full one is moved left by the missing cells. */
-static void queue_object_sprites(const Rec_queue_object_sprites_obj *obj) {
+void queue_object_sprites(const Rec_queue_object_sprites_obj *obj) {
     u32 x = obj->unk_02;
     u32 affine_index = obj->unk_06;
     u32 attr01 = (BASE_PART_SHAPE_ATTR + (x << 16) + obj->unk_03) | (affine_index << 25);
@@ -5115,7 +5124,7 @@ static void align_counter_digits(Rec_align_counter_digits_addr *tiles, u32 digit
  * stack. CopyBackgroundTiles consumes its guest address, and the final
  * pop returns the second map's four words in the argument registers.
  * The saved frame also preserves the caller's registers across drawing. */
-static u32 draw_bg_counter_step(u32 counter) {
+u32 draw_bg_counter_step(u32 counter) {
     SP -= 20;
     ST32(SP, R4);
     ST32(SP + 4, R5);

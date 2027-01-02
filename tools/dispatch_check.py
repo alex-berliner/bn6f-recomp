@@ -30,6 +30,7 @@ BLOCK = re.compile(r"Selectors of (\w+) \(([^;]*); the ROM words, in order: ([^)
 CASE = re.compile(r"((?:case \w+:\s*(?:/\*.*?\*/\s*)?)+)(.*?)(?=\bcase \w+:|\bdefault:|\Z)", re.S)
 DEFINITION = re.compile(r"^(?!static|typedef|return|else)[A-Za-z_][\w \*\n]*?\b(\w+)\([^;{}]*\)\s*(?:/\*.*?\*/\s*)?\{", re.M | re.S)
 
+ENTRY = re.compile(r"^Next (\w+)\(void\) \{\n(.*?)^\}", re.M | re.S)
 ANY_DEFINITION = re.compile(DEFINITION.pattern.replace("static|", ""), DEFINITION.flags)     # static ones too
 
 
@@ -38,10 +39,15 @@ def check(parts: dict[str, str], address: dict[str, int], rom: bytes) -> tuple[i
     def word(at: int) -> int:
         return struct.unpack_from("<I", rom, at - ROM)[0]
 
+    labels = {a & ~1 for a in address.values()}
     owner: dict[str, set[str]] = {}
     for part, text in parts.items():
         for m in DEFINITION.finditer(text):
             owner.setdefault(m[1], set()).add(part)
+        for m in ENTRY.finditer(text):      # a second entry of the part is also a function a table can hold
+            if m[1] != part:
+                for name in re.findall(r"\b(\w+)\(", m[2]):
+                    owner.setdefault(name, set()).add(m[1])
     good, wrong = 0, []
     for part, text in parts.items():
         for table, unit, words, body in BLOCK.findall(text):
@@ -52,9 +58,12 @@ def check(parts: dict[str, str], address: dict[str, int], rom: bytes) -> tuple[i
             real = [word(address[table] + 4 * i) for i in range(len(noted))]
             if noted != real:
                 wrong.append(f"{part}: {table} holds {', '.join(map(hex, real))}")
+            end = address[table] + 4 * len(noted)
+            if end not in labels and word(end) & 1 and word(end) & ~1 in labels:
+                wrong.append(f"{part}: {table} goes on after its {len(noted)} noted words: {word(end):#x}")
             step = 4 if "byte offset" in unit else 1
             value = {k: int(v, 0) for k, v in re.findall(r"(\w+)\s*=\s*(\w+)", body)}
-            missing = set(range(len(real)))
+            missing = {k for k, w in enumerate(real) if w}     # a null entry has no function to call
             for m in CASE.finditer(text):
                 called = {address.get(p, 0) & ~1 for c in re.findall(r"\b(\w+)\(", m[2]) for p in owner.get(c, {c})}
                 for name in re.findall(r"case (\w+):", m[1]):

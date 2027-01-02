@@ -643,183 +643,76 @@ Next HandleChipFolderMenu8123434(void) {
 }
 
 /* ── chipFolder_screenInit_812345C ── */
-/*
- * chipFolder_screenInit_812345C — one-time setup of the chip folder screen.
- *
- * Everything here is calls into other modules (screen state, graphics,
- * text engine, sprite/window registration), so the whole body is a
- * register-form call chain. The final state of r0-r7, lr and the flags
- * is whatever the last callee (chipFolder_initEntryList) leaves behind; r5/r6 and
- * everything else not set up here is preserved by the callees.
- */
+void init_battle_object_chipFolder_initVramAndState_81237E0(u32 wipe_video, u32 state_flags, SubMenu *menu);
+void chip_folder_load_gfx(void);
+void reset_records(u32 *flag_word);
+u32 spawn_emotion_records(EmotionRecord *record);
+void refresh_chip_stats(SubMenu *menu);
+void draw_battle_background(SubMenu *menu);
+void handle_move_alignment(Rec_handle_move_alignment_move *moveTable, EmotionRecord *spawnTable, u32 curX, u32 curY,
+                           u32 flagObject, SubMenu *object, u32 statToClear);
+void setup_pet_navis(Rec_setup_pet_navis_recordTable *recordTable, u32 *spawnTables, u32 attackArg1, u32 attackArg2,
+                     u32 *attackParamTable, SubMenu *battleObj);
+void init_folder_entry_list(const u8 *entry_count_ptr, const u8 *selected_entry);
 
-/* register form: calls chipFolder_initVramAndState_81237E0 outside this file, which has no typed C interface yet */
-static void call_sub_81237E0(u32 arg) {
-    R0 = arg;
-    GUEST_CALL(chipFolder_initVramAndState_81237E0);
+/* Set up the chip folder screen from scratch: video memory, graphics, records, chip list and navi pictures. */
+static void chip_folder_screen_init(u32 state_flags, SubMenu *menu) {
+    u32 flag_word;
+    init_battle_object_chipFolder_initVramAndState_81237E0(true, state_flags, menu);
+    chip_folder_load_gfx();
+    reset_records(&flag_word);
+    spawn_emotion_records((EmotionRecord *)(uintptr_t)A_byte_8123400);
+    refresh_chip_stats(menu);
+    draw_battle_background(menu);
+    handle_move_alignment((Rec_handle_move_alignment_move *)unk_201D220, (EmotionRecord *)(uintptr_t)A_byte_81233D8,
+                          CHIP_LIST_X, CHIP_LIST_Y, CHIP_LIST_FLAG, menu, A_eToolkit);
+    setup_pet_navis((Rec_setup_pet_navis_recordTable *)unk_201D220, (u32 *)(uintptr_t)A_off_81234FC, CHIP_LIST_X,
+                    CHIP_LIST_Y, (u32 *)(uintptr_t)A_byte_8123508, menu);
+    init_folder_entry_list((const u8 *)eToolkit.S2001c04_Ptr + FOLDER_ENTRY_COUNT_OFFSET, &menu->SubStateOffset);
 }
 
-/* register form: calls chipFolder_initGfx_812386C outside this file, which has no typed C interface yet */
-static void call_chipFolder_initGfx_812386C(void) {
-    GUEST_CALL(chipFolder_initGfx_812386C);
-}
-
-/* register form: calls battle_resetEStructRecords_8046664 outside this file, which has no typed C interface yet */
-static void call_sub_8046664(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-}
-
-/* register form: calls battle_spawnEStructRecordsFromTable_80465A0 outside this file, which has no typed C interface yet */
-static void call_sub_80465A0_sub_812345C(u32 table) { /* table: guest address of byte_8123400 */
-    R0 = table;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-}
-
-/* register form: calls refreshChipUseStats_8123A80 outside this file, which has no typed C interface yet */
-static void call_sub_8123A80(void) {
-    GUEST_CALL(refreshChipUseStats_8123A80);
-}
-
-/* register form: calls drawBattleBackground_8123AB8 outside this file, which has no typed C interface yet */
-static void call_sub_8123AB8(void) {
-    GUEST_CALL(drawBattleBackground_8123AB8);
-}
-
-/* register form: calls battleObject_handleMoveAlignment_81352A0 outside this file, which has no typed C interface yet */
-static void call_sub_81352A0(u32 dst, u32 src, u32 x, u32 y, u32 param) {
-    R0 = dst;
-    R1 = src;
-    R2 = x;
-    R3 = y;
-    R4 = param;
-    GUEST_CALL(battleObject_handleMoveAlignment_81352A0);
-}
-
-/* register form: calls battle_setupPETNavis_8135314 outside this file, which has no typed C interface yet */
-static void call_sub_8135314(u32 dst, u32 src, u32 x, u32 y, u32 table) {
-    R0 = dst;
-    R1 = src;
-    R2 = x;
-    R3 = y;
-    R4 = table;
-    GUEST_CALL(battle_setupPETNavis_8135314);
-}
-
-/* register form: calls chipFolder_initEntryList outside this file, which has no typed C interface yet */
-static void call_sub_8123D24(void) {
-    GUEST_CALL(chipFolder_initEntryList);
-}
-
-/* Bring up the chip folder screen: reset the screen state, load the folder
- * graphics and text engine, register the two on-screen windows at (0x9D, 0x48),
- * then run the screen's own setup routine. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void chip_folder_screen_init(u32 entry_r1, u32 entry_r5) {
-    u32 kept_r5 = R5, kept_r6 = R6;
-    /* the guest calls below take these registers from here */
-    R1 = entry_r1;
-    R5 = entry_r5;
-    call_sub_81237E0(1);                          /* enter screen state */
-    call_chipFolder_initGfx_812386C();            /* load folder graphics */
-    call_sub_8046664();                           /* reset text engine */
-    call_sub_80465A0_sub_812345C(A_byte_8123400); /* install text/font table */
-    call_sub_8123A80();
-    call_sub_8123AB8();
-    call_sub_81352A0(A_unk_201D220, A_byte_81233D8, 0x9D, 0x48, 4);
-    call_sub_8135314(A_unk_201D220, A_off_81234FC, 0x9D, 0x48, A_byte_8123508);
-    call_sub_8123D24(); /* screen-specific setup */
-    R5 = kept_r5;
-    R6 = kept_r6;
-}
-
-/* chipFolder_screenInit_812345C() -> r0-r7, nz, c, v all as left by chipFolder_initEntryList */
+/* chipFolder_screenInit_812345C(r1 = state flags, r5 = menu) */
 Next chipFolder_screenInit_812345C(void) {
-    chip_folder_screen_init(R1, R5);
+    u32 saved_r6 = R6;
+    chip_folder_screen_init(R1, G(SubMenu, R5));
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
 /* ── chipFolder_init_812349C ── */
-/* register form: calls chipFolder_initVramAndState_81237E0 outside this file, which has no typed C interface yet */
-static void call_sub_81237E0_sub_812349C(void) {
-    R0 = 0;
-    GUEST_CALL(chipFolder_initVramAndState_81237E0);
+void init_battle_object_chipFolder_initVramAndState_81237E0(u32 wipe_video, u32 state_flags, SubMenu *menu);
+void chip_folder_load_gfx(void);
+void reset_records(u32 *flag_word);
+u32 spawn_emotion_records(EmotionRecord *record);
+void refresh_chip_stats(SubMenu *menu);
+void draw_battle_background(SubMenu *menu);
+void handle_move_alignment(Rec_handle_move_alignment_move *moveTable, EmotionRecord *spawnTable, u32 curX, u32 curY,
+                           u32 flagObject, SubMenu *object, u32 statToClear);
+void setup_pet_navis(Rec_setup_pet_navis_recordTable *recordTable, u32 *spawnTables, u32 attackArg1, u32 attackArg2,
+                     u32 *attackParamTable, SubMenu *battleObj);
+void init_folder_entry_list(const u8 *entry_count_ptr, const u8 *selected_entry);
+
+/* Set up the chip folder screen again, without wiping the video memory. */
+void chip_folder_init_gfx(u32 state_flags, SubMenu *menu) {
+    u32 flag_word;
+    init_battle_object_chipFolder_initVramAndState_81237E0(false, state_flags, menu);
+    chip_folder_load_gfx();
+    reset_records(&flag_word);
+    spawn_emotion_records((EmotionRecord *)(uintptr_t)A_byte_8123400);
+    refresh_chip_stats(menu);
+    draw_battle_background(menu);
+    handle_move_alignment((Rec_handle_move_alignment_move *)unk_201D220, (EmotionRecord *)(uintptr_t)A_byte_81233D8,
+                          CHIP_LIST_X, CHIP_LIST_Y, CHIP_LIST_FLAG, menu, A_eToolkit);
+    setup_pet_navis((Rec_setup_pet_navis_recordTable *)unk_201D220, (u32 *)(uintptr_t)A_off_81234FC, CHIP_LIST_X,
+                    CHIP_LIST_Y, (u32 *)(uintptr_t)A_byte_8123508, menu);
+    init_folder_entry_list((const u8 *)eToolkit.S2001c04_Ptr + FOLDER_ENTRY_COUNT_OFFSET, &menu->SubStateOffset);
 }
 
-/* register form: calls chipFolder_initGfx_812386C outside this file, which has no typed C interface yet */
-static void call_chipFolder_initGfx_812386C_sub_812349C(void) {
-    GUEST_CALL(chipFolder_initGfx_812386C);
-}
-
-/* register form: calls battle_resetEStructRecords_8046664 outside this file, which has no typed C interface yet */
-static void call_sub_8046664_sub_812349C(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-}
-
-/* register form: calls battle_spawnEStructRecordsFromTable_80465A0 outside this file, which has no typed C interface yet */
-static void call_sub_80465A0_sub_812349C(u32 a1) {
-    R0 = a1;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-}
-
-/* register form: calls refreshChipUseStats_8123A80 outside this file, which has no typed C interface yet */
-static void call_sub_8123A80_sub_812349C(void) {
-    GUEST_CALL(refreshChipUseStats_8123A80);
-}
-
-/* register form: calls drawBattleBackground_8123AB8 outside this file, which has no typed C interface yet */
-static void call_sub_8123AB8_sub_812349C(void) {
-    GUEST_CALL(drawBattleBackground_8123AB8);
-}
-
-/* register form: calls battleObject_handleMoveAlignment_81352A0 outside this file, which has no typed C interface yet */
-static void call_sub_81352A0_sub_812349C(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5) {
-    R0 = a1;
-    R1 = a2;
-    R2 = a3;
-    R3 = a4;
-    R4 = a5;
-    GUEST_CALL(battleObject_handleMoveAlignment_81352A0);
-}
-
-/* register form: calls battle_setupPETNavis_8135314 outside this file, which has no typed C interface yet */
-static void call_sub_8135314_sub_812349C(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5) {
-    R0 = a1;
-    R1 = a2;
-    R2 = a3;
-    R3 = a4;
-    R4 = a5;
-    GUEST_CALL(battle_setupPETNavis_8135314);
-}
-
-/* register form: calls chipFolder_initEntryList outside this file, which has no typed C interface yet */
-static void call_sub_8123D24_sub_812349C(void) {
-    GUEST_CALL(chipFolder_initEntryList);
-}
-
-/* Initialize the chip folder graphics: zero a flag, build the GFX, the chip
- * handler, the panel layout (two sub_8135xxx calls using the window-pane data
- * at unk_201D220), and finalize the screen setup. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void chip_folder_init_gfx(u32 entry_r1, u32 entry_r5) {
-    u32 kept_r5 = R5, kept_r6 = R6;
-    /* the guest calls below take these registers from here */
-    R1 = entry_r1;
-    R5 = entry_r5;
-    call_sub_81237E0_sub_812349C();
-    call_chipFolder_initGfx_812386C_sub_812349C();
-    call_sub_8046664_sub_812349C();
-    call_sub_80465A0_sub_812349C(A_byte_8123400);
-    call_sub_8123A80_sub_812349C();
-    call_sub_8123AB8_sub_812349C();
-    call_sub_81352A0_sub_812349C(A_unk_201D220, A_byte_81233D8, 0x9D, 0x48, 4);
-    call_sub_8135314_sub_812349C(A_unk_201D220, A_off_81234FC, 0x9D, 0x48, A_byte_8123508);
-    call_sub_8123D24_sub_812349C();
-    R5 = kept_r5;
-    R6 = kept_r6;
-}
-
+/* chipFolder_init_812349C(r1 = state flags, r5 = menu) */
 Next chipFolder_init_812349C(void) {
-    chip_folder_init_gfx(R1, R5);
+    u32 saved_r6 = R6;
+    chip_folder_init_gfx(R1, G(SubMenu, R5));
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -829,14 +722,14 @@ enum {
     SPAWN_DEFAULT_RECORDS = 0             /* selector of the first record table */
 };
 
-void chip_folder_init_gfx(u32 entry_r1, u32 entry_r5);
+void chip_folder_init_gfx(u32 state_flags, SubMenu *menu);
 void spawn_records_from_selected_table(u32 selector);
 
 /* Entering the chip folder screen: set up its graphics, spawn the default
  * records, then advance the screen state.
- * The init values are handed on unchanged to the graphics setup. */
-static void chip_folder_on_enter(SubMenu *submenu, u32 init_value_a, u32 submenu_address) {
-    chip_folder_init_gfx(init_value_a, submenu_address);
+ * The flags are handed on unchanged to the graphics setup. */
+static void chip_folder_on_enter(SubMenu *submenu, u32 state_flags) {
+    chip_folder_init_gfx(state_flags, submenu);
     spawn_records_from_selected_table(SPAWN_DEFAULT_RECORDS);
     submenu->JumpOffset02 = CHIP_FOLDER_STATE_AFTER_ENTER;
 }
@@ -844,7 +737,7 @@ static void chip_folder_on_enter(SubMenu *submenu, u32 init_value_a, u32 submenu
 /* 081234DC: chipFolder_onEnter(r1, r4, r5, r6) -> r5 */
 Next chipFolder_onEnter(void) {
     u32 submenu = R5;
-    chip_folder_on_enter(G(SubMenu, submenu), R1, submenu);
+    chip_folder_on_enter(G(SubMenu, submenu), R1);
     R5 = submenu;
     RETURN_TO_CALLER();
 }
@@ -1793,7 +1686,7 @@ typedef struct {
 
 /* Load the graphics of the chip folder screen: look up and copy the four of the table, then
  * the fixed ones and the text graphics, and draw the screen's tile map with the grid on it. */
-static void chip_folder_load_gfx(void) {
+void chip_folder_load_gfx(void) {
     const FolderGfxEntry *graphics = (const FolderGfxEntry *)(uintptr_t)A_off_812391C;
     FolderCopyEntry *copies = (FolderCopyEntry *)eDecompInitRefsBuffer;
 
@@ -5978,14 +5871,14 @@ void queue_fixed_overlay_oam(BattleObject *obj, u32 object_addr, u16 *anim_state
 typedef struct {
     battle_input_tick_result input; /* what the menu input tick handed back */
     OamQueueRegs status_oam;        /* what the intro reveal queueing handed back */
-} BattleIntroResult;
+} LibraryIntroResult;
 
 /* Set up the battle intro on the battle submenu: copy the pre-battle state, run one
  * input tick and the screen transition, draw the chip slot strips in the variant the
  * flag selects, then queue the intro's OAM entries. */
-static BattleIntroResult do_battle_intro(SubMenu *obj, u32 window_value, u32 tile_end_col, u32 reveal_value,
-                                         u32 last_object, u32 tick_context, u32 tick_extra, u16 *overlay_anim_state) {
-    BattleIntroResult result;
+static LibraryIntroResult do_battle_intro(SubMenu *obj, u32 window_value, u32 tile_end_col, u32 reveal_value,
+                                          u32 last_object, u32 tick_context, u32 tick_extra, u16 *overlay_anim_state) {
+    LibraryIntroResult result;
     BattleTransitionResult transition;
     u32 slot_buffer;
 
@@ -6014,7 +5907,7 @@ static BattleIntroResult do_battle_intro(SubMenu *obj, u32 window_value, u32 til
 
 Next battle_runIntro_812508C_812509C(void) {
     u32 object = R5, saved_value = R6;
-    BattleIntroResult res = do_battle_intro(G(SubMenu, R5), R2, R4, R6, R7, R9, R12, G(u16, A_byte_8124A98));
+    LibraryIntroResult res = do_battle_intro(G(SubMenu, R5), R2, R4, R6, R7, R9, R12, G(u16, A_byte_8124A98));
     R5 = object, R6 = saved_value;
     R7 = res.status_oam.last_object;
     R8 = res.input.r8, R9 = res.input.r9, R12 = res.input.r12;

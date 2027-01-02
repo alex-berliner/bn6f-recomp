@@ -26091,7 +26091,7 @@ enum {
 };
 
 /* Run the handler for the object's current state and hand back what its sprite update reports. */
-static SpriteUpdateResult run_object_state(S2008450 *object, SpriteUpdateResult kept) {
+SpriteUpdateResult run_object_state_object_runStateHandler_8116894(S2008450 *object, SpriteUpdateResult kept) {
     u32 state = object->CurState;
 
     switch (state) {
@@ -26110,7 +26110,7 @@ static SpriteUpdateResult run_object_state(S2008450 *object, SpriteUpdateResult 
 /* object_runStateHandler_8116894(r5 = object); r2, r3, r5, r10, r11 are whatever the handler leaves */
 Next object_runStateHandler_8116894(void) {
     SpriteUpdateResult kept = {.palette_record = R2, .last_sub_frame = R3};
-    SpriteUpdateResult update = run_object_state(G(S2008450, R5), kept);
+    SpriteUpdateResult update = run_object_state_object_runStateHandler_8116894(G(S2008450, R5), kept);
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
@@ -26245,7 +26245,7 @@ enum {
 /* Run one pet-menu object step: dispatch on the state byte at [object+8]
  * (an index into the handler table at off_8116938).
  * clear is set from the last clear_sprite_scale_counter_sprite_clearScaleCounterAndReturn_8116A3C call; it stays as it is when there is none. */
-static void run_pet_menu_object(S2008450 *object, u32 *clear) {
+void run_pet_menu_object(S2008450 *object, u32 *clear) {
     u32 state = object->CurState;
     switch (state) {
     case RUN_PET_MENU_INIT_SPRITE_8116944:
@@ -26574,7 +26574,7 @@ void reset_sprite_unscalable(S2008450 *sprite, u32 *offset_or_mask);
 
 /* Per-frame update of a sprite of the PET menu.
  * Returns what the sprite update leaves; an ending object only changes the last of it. */
-static SpriteUpdateResult update_epet_menu_sprite(BattleObject *object, SpriteUpdateResult update) {
+SpriteUpdateResult update_epet_menu_sprite(BattleObject *object, SpriteUpdateResult update) {
     S2008450 *sprite = (S2008450 *)object;
 
     switch (object->CurState) {
@@ -27088,7 +27088,7 @@ void forward_clear_scale_unscalable(S2008450 *sprite, u32 *offset_or_mask);
 
 /* Per-frame update of a menu sprite that runs a behaviour step.
  * Returns what the sprite update leaves; an ending object only changes the last of it. */
-static SpriteUpdateResult update_behavior_sprite(BattleObject *object, SpriteUpdateResult update) {
+SpriteUpdateResult update_behavior_sprite(BattleObject *object, SpriteUpdateResult update) {
     S2008450 *sprite = (S2008450 *)object;
 
     switch (object->CurState) {
@@ -27430,7 +27430,7 @@ enum {
 
 /* Look up the handler for the object's state byte and call it.
  * last_update receives what the sprite update leaves. */
-static void dispatch_object_state_stateDispatcher_3states_8116E10(S2008450 *object, SpriteUpdateResult *last_update) {
+void dispatch_object_state_stateDispatcher_3states_8116E10(S2008450 *object, SpriteUpdateResult *last_update) {
     u32 state_index = object->CurState;
     switch (state_index) {
     case RUN_BATTLE_OBJECT_INIT_8116E30:
@@ -27975,7 +27975,7 @@ void clear_sprite_scaling_with_offset_or_mask(S2008450 *object, u32 *offset_or_m
 /* The two sprite steps report the palette record and the last sub-frame read;
  * clearing the scaling reports nothing, so both outputs are then left as that
  * step leaves them. */
-static void dispatch_beast_out_action(S2008450 *object, u32 *palette_record, u32 *last_sub_frame) {
+void dispatch_beast_out_action(S2008450 *object, u32 *palette_record, u32 *last_sub_frame) {
     SpriteUpdateResult anim;
 
     switch (object->CurState) {

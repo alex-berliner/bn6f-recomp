@@ -1578,7 +1578,7 @@ typedef struct {
 } JackInCallerValues;
 
 void begin_transmission_scene(u32 music_argument, u8 *scene_state);
-void run_object_state_tick(Rec_run_object_state_tick_obj *obj);
+void run_object_state_tick(JackInScreenState *state);
 void setup_enter_map_after_warp(u32 r4, u32 r6);
 void set_jack_in_step_phase(u8 *step_phase);
 void store_byte_eight_sub_80342E4(S20364C0 *addr);
@@ -1614,7 +1614,7 @@ static JackInCallerValues run_jack_in_step(u32 callerFirst, u32 callerSecond, u3
             begin_transmission_scene((uintptr_t)gameState, &byte_2011A40);
             break;
         case STEP_RUN:
-            run_object_state_tick((Rec_run_object_state_tick_obj *)&byte_2011A40);
+            run_object_state_tick((JackInScreenState *)&byte_2011A40);
             break;
         case STEP_ENTER_MAP:
             setup_enter_map_after_warp(callerFirst, callerThird);
@@ -1681,30 +1681,38 @@ Next transmission_BeginTransmissionScene_80341F8(void) {
 }
 
 /* ── ho_8034218 ── */
+call_sub_80343B0_result init_jack_in_animation_screen(JackInScreenState *state);
+UpdateWorldResult fade_timer_tick(JackInScreenState *fade_state);
+UpdateWorldResult world_map_tick(JackInScreenState *state);
 
-/* Calls guest code at `address` (Thumb address, low bit set) and returns when it
- * returns. The handlers are ordinary AAPCS functions, so r5 (the object pointer)
- * is preserved across the call. */
-static void call_through_address(
-    u32 address) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(address);
+/* Selectors of jt_8034230 (a byte offset; the ROM words, in order: 0x08034269, 0x080342a5, 0x080342c7). */
+enum {
+    RUN_INIT_JACK_IN_ANIMATION_SCREEN = 0,
+    RUN_FADE_TIMER_TICK = 4,
+    RUN_OW_WORLD_MAP_TICK = 8,
+};
+
+/* Run the handler of the current Jack In screen step, then count the frame. */
+void run_object_state_tick(JackInScreenState *state) {
+    switch (state->Step) {
+    case RUN_INIT_JACK_IN_ANIMATION_SCREEN:
+        init_jack_in_animation_screen(state);
+        break;
+    case RUN_FADE_TIMER_TICK:
+        fade_timer_tick(state);
+        break;
+    case RUN_OW_WORLD_MAP_TICK:
+        world_map_tick(state);
+        break;
+    default: /* past the handler table */
+        break;
+    }
+    state->unk_08++;
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void run_object_state_tick(Rec_run_object_state_tick_obj *obj) {
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)obj;
-    /* The state byte is used directly as a byte offset into the table, unscaled. */
-    u32 state_index = obj->unk_01;
-    u32 handler = jt_8034230[state_index / sizeof(*jt_8034230)];
-
-    call_through_address(handler);
-
-    obj->unk_08 = obj->unk_08 + 1;
-}
-
+/* ho_8034218(r5 = screen state) */
 Next ho_8034218(void) {
-    run_object_state_tick(G(Rec_run_object_state_tick_obj, R5));
+    run_object_state_tick(G(JackInScreenState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1837,12 +1845,9 @@ static inline void call_SetRenderInfoLCDControl(u32 lcd_control) {
 
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
-typedef struct {
-    u32 map_state, leftover_first, leftover_second, toolkit, leftover_third, leftover_fourth;
-} call_sub_80343B0_result;
-UpdateWorldResult update_world_map(Rec_update_world_map_state *state, u32 r10_in);
+UpdateWorldResult update_world_map(JackInScreenState *state, u32 r10_in);
 /* generated wrapper: ow_worldMapAnimTableAdvance_80343B0 calls its typed function update_world_map directly (C values, no guest registers) */
-static inline call_sub_80343B0_result call_sub_80343B0(Rec_update_world_map_state *r5) {
+static inline call_sub_80343B0_result call_sub_80343B0(JackInScreenState *r5) {
     UpdateWorldResult result = update_world_map(r5, A_eToolkit);
     return (call_sub_80343B0_result){result.r5, result.r8, result.r9, result.r10, result.r11, result.r12};
 }
@@ -1857,20 +1862,10 @@ enum {
     FIRST_FADE_SLOT_OFFSET = 0
 };
 
-/* Jack In animation screen state, layout as this function uses it. */
-typedef struct {
-    u8 unk_00;
-    u8 Step;
-    u8 pad_02[2];
-    u16 Timer;
-    u8 pad_06[2];
-    u32 unk_08;
-} JackInScreenState;
-
 /* Set up the Jack In animation screen: clear VRAM and graphics, load the
  * animation graphics, set the LCD mode and fade, then run the per-frame
  * setup sub-routine. */
-static call_sub_80343B0_result init_jack_in_animation_screen(JackInScreenState *state) {
+call_sub_80343B0_result init_jack_in_animation_screen(JackInScreenState *state) {
     call_toolkit_applyOverlayPalette_80015FC(JACK_IN_OVERLAY_PALETTE);
     call_zeroFillVRAM();
     call_ZeroFillGFX30025c0();
@@ -1882,7 +1877,7 @@ static call_sub_80343B0_result init_jack_in_animation_screen(JackInScreenState *
     set_screen_fade(JACK_IN_FADE_TYPE, JACK_IN_FADE_STEP, FIRST_FADE_SLOT_OFFSET);
     state->Step = JACK_IN_INITIAL_STEP;
 
-    return call_sub_80343B0((Rec_update_world_map_state *)state);
+    return call_sub_80343B0((JackInScreenState *)state);
 }
 
 /* initJackInAnimationScreen: r5 = state block, kept for the caller. r10 and r11
@@ -1898,7 +1893,7 @@ Next initJackInAnimationScreen(void) {
 /* ── fadeTimerTick_80342A4 ── */
 u32 screen_fade_active_flag(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
-UpdateWorldResult update_world_map(Rec_update_world_map_state *state, u32 r10_in);
+UpdateWorldResult update_world_map(JackInScreenState *state, u32 r10_in);
 
 enum {
     TIMEOUT_FADE_TYPE = 4,    /* fade type started when the countdown expires */
@@ -1911,30 +1906,30 @@ enum {
  * Unless the first fade slot's flag reads 1, decrement the timer; when it runs out,
  * start the next fade and move to the next phase.  Always finishes with the
  * world-map update, whose results are passed back to the caller. */
-static UpdateWorldResult fade_timer_tick(Rec_fade_timer_tick_fade_state *fade_state) {
+UpdateWorldResult fade_timer_tick(JackInScreenState *fade_state) {
     if (screen_fade_active_flag() != 1) {
-        s32 timer = fade_state->unk_04 - 1;
-        fade_state->unk_04 = timer;
+        s32 timer = fade_state->Timer - 1;
+        fade_state->Timer = timer;
 
         if (timer <= 0) {
             set_screen_fade(TIMEOUT_FADE_TYPE, TIMEOUT_FADE_STEP, FIRST_FADE_SLOT_OFFSET_fadeTimerTick_80342A4);
-            fade_state->unk_01 = PHASE_TIMER_EXPIRED;
+            fade_state->Step = PHASE_TIMER_EXPIRED;
         }
     }
 
-    return update_world_map((Rec_update_world_map_state *)fade_state, A_eToolkit);
+    return update_world_map((JackInScreenState *)fade_state, A_eToolkit);
 }
 
 /* fadeTimerTick_80342A4 (r5 = fade state ptr) -> r10, r11 as the world-map update leaves them */
 Next fadeTimerTick_80342A4(void) {
-    UpdateWorldResult res = fade_timer_tick(G(Rec_fade_timer_tick_fade_state, R5));
+    UpdateWorldResult res = fade_timer_tick(G(JackInScreenState, R5));
     R11 = res.r11;
     RETURN_TO_CALLER();
 }
 
 /* ── ow_worldMapTick ── */
 u32 screen_fade_active_flag(void);
-UpdateWorldResult update_world_map(Rec_update_world_map_state *state, u32 r10_in);
+UpdateWorldResult update_world_map(JackInScreenState *state, u32 r10_in);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline bool call_IsScreenFadeActive(void) {
     u32 result = screen_fade_active_flag();
@@ -1953,7 +1948,7 @@ typedef struct {
 
 /* Move the world-map screen to its post-fade state when the fade check does not report 1,
  * then advance the map's animation table. */
-static UpdateWorldResult world_map_tick(Rec_update_world_map_state *state) {
+UpdateWorldResult world_map_tick(JackInScreenState *state) {
     if (!call_IsScreenFadeActive()) {
         WorldMapStateHeader *header = (WorldMapStateHeader *)state;
 
@@ -1965,7 +1960,7 @@ static UpdateWorldResult world_map_tick(Rec_update_world_map_state *state) {
 }
 
 Next ow_worldMapTick(void) {
-    UpdateWorldResult res = world_map_tick(G(Rec_update_world_map_state, R5));
+    UpdateWorldResult res = world_map_tick(G(JackInScreenState, R5));
     R11 = res.r11;
     RETURN_TO_CALLER();
 }
@@ -2118,7 +2113,7 @@ static inline call_sub_80465F8_result call_sub_80465F8(void) {
  * 32x20 BG tile block, tick every per-frame entity handler, and drain the
  * queued GFX list. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-UpdateWorldResult update_world_map(Rec_update_world_map_state *state, u32 r10_in) {
+UpdateWorldResult update_world_map(JackInScreenState *state, u32 r10_in) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)state;
@@ -2192,7 +2187,7 @@ UpdateWorldResult update_world_map(Rec_update_world_map_state *state, u32 r10_in
 }
 
 Next ow_worldMapAnimTableAdvance_80343B0(void) {
-    UpdateWorldResult res = update_world_map(G(Rec_update_world_map_state, R5), R10);
+    UpdateWorldResult res = update_world_map(G(JackInScreenState, R5), R10);
     R5 = res.r5;
     R8 = res.r8;
     R9 = res.r9;
@@ -3057,122 +3052,52 @@ Next cutscene_tryStartLMessageCutscene_8034D7C(void) {
 }
 
 /* ── cutscene_runTriggeredOverworldCutscene_8034DB0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SlipRunCutsceneCheck check_slip_run_and_cutscene(void);
-typedef struct {
-    u32 sliprun_mask;
-    bool z;
-} call_IsNotSlipRunningAndNotInCutscene_result_cutscene_runTriggeredOverworldCutscene_8034DB0;
-/* generated wrapper: IsNotSlipRunningAndNotInCutscene calls its typed function check_slip_run_and_cutscene directly (C values, no guest registers) */
-static inline call_IsNotSlipRunningAndNotInCutscene_result_cutscene_runTriggeredOverworldCutscene_8034DB0
-call_IsNotSlipRunningAndNotInCutscene_cutscene_runTriggeredOverworldCutscene_8034DB0(void) {
-    SlipRunCutsceneCheck result = check_slip_run_and_cutscene();
-    return (call_IsNotSlipRunningAndNotInCutscene_result_cutscene_runTriggeredOverworldCutscene_8034DB0){
-        result.sliprun_mask, result.allowed == 0};
-}
-
 u32 start_cutscene_StartCutscene(u32 script, u32 param);
-/* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
-static inline void call_StartCutscene_cutscene_runTriggeredOverworldCutscene_8034DB0(u32 script, u32 param) {
-    start_cutscene_StartCutscene(script, param);
-}
+SearchResult find_list_entry(u32 table_index, GameState *state);
+EntryCheckResult check_entry_selectable(u32 entry, u32 category, u32 alliance);
 
-typedef struct {
-    u32 r0, r2, r4;
-    bool z, n;
-} call_cutscene_findTriggerListEntryOffset_8034E3C_result;
-/* register form: generated wrapper: cutscene_findTriggerListEntryOffset_8034E3C has no typed C interface yet */
-static inline call_cutscene_findTriggerListEntryOffset_8034E3C_result call_cutscene_findTriggerListEntryOffset_8034E3C(
-    u32 r1, u32 r7) {
-    R1 = r1;
-    R7 = r7;
-    GUEST_CALL(cutscene_findTriggerListEntryOffset_8034E3C);
-    return (call_cutscene_findTriggerListEntryOffset_8034E3C_result){R0, R2, R4, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+enum { TRIGGER_LIST_COUNT = 3 };
 
-typedef struct {
-    u32 r1, r2, r7;
-    bool z, n;
-} call_story_checkEntryAlliance_8034E88_result;
-/* register form: generated wrapper: story_checkEntryAlliance_8034E88 has no typed C interface yet */
-static inline call_story_checkEntryAlliance_8034E88_result call_story_checkEntryAlliance_8034E88(u32 r0, u32 r1,
-                                                                                                 u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    GUEST_CALL(story_checkEntryAlliance_8034E88);
-    return (call_story_checkEntryAlliance_8034E88_result){R1, R2, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-#define TRIGGER_LIST_COUNT 3
-
-/* Cutscene started by each overworld trigger list, in the order they are checked. */
+/* The cutscene that each trigger list starts. */
 static const u32 sTriggerListScripts[TRIGGER_LIST_COUNT] = {
     A_byte_8099EA0,
     A_byte_809AA34,
     A_byte_809CAD8,
 };
 
-/* Start the overworld cutscene that is due, if any: either the one requested in
- * eS200AC80, or one triggered by the coordinate interaction the player is on. */
-/* register form: the original holds the coordinate interaction value in r4 while it searches
- * the trigger lists, and the search wrapper has no parameter for it. */
+/* Start the cutscene that is due, if any: a pending one first, else the one whose trigger list names the map that the
+ * player interacts in. Nothing starts during a slip run or another cutscene. */
 static void start_due_overworld_cutscene(void) {
-    call_IsNotSlipRunningAndNotInCutscene_result_cutscene_runTriggeredOverworldCutscene_8034DB0 gate =
-        call_IsNotSlipRunningAndNotInCutscene_cutscene_runTriggeredOverworldCutscene_8034DB0();
-    if (gate.z) {
+    SlipRunCutsceneCheck gate = check_slip_run_and_cutscene();
+    if (!gate.allowed) {
         return;
     }
-
-    if (LD16(A_eS200AC80 + (A_word_200AC84 - 0x200AC80)) != 0) {
-        call_StartCutscene_cutscene_runTriggeredOverworldCutscene_8034DB0(A_byte_809A8A8, gate.sliprun_mask);
+    if (eS200AC80.unk_04 != 0) {
+        start_cutscene_StartCutscene(A_byte_809A8A8, gate.sliprun_mask);
         return;
     }
-
-    GameState *gameState = G(GameState, LD32(A_eToolkit + oToolkit_GameStatePtr));
-    u32 interaction = LD8((u32)(uintptr_t)gameState + oGameState_CoordInteractionValue);
+    GameState *gameState = eToolkit.GameStatePtr;
+    u32 interaction = gameState->CoordInteractionValue;
     if (interaction == 0) {
         return;
     }
-
-    R4 = interaction;
-
-    /* The entry check hands back a new r7, which the next list search takes as input. */
-    u32 searchContext = (u32)(uintptr_t)gameState;
     for (u32 list = 0; list < TRIGGER_LIST_COUNT; list++) {
-        call_cutscene_findTriggerListEntryOffset_8034E3C_result entry =
-            call_cutscene_findTriggerListEntryOffset_8034E3C(list, searchContext);
-        if (!entry.z) {
+        SearchResult entry = find_list_entry(list, gameState);
+        if (entry.hit_terminator != 0) {
             continue;
         }
-
-        call_story_checkEntryAlliance_8034E88_result check =
-            call_story_checkEntryAlliance_8034E88(entry.r0, list, entry.r4);
-        searchContext = check.r7;
-        if (!check.z) {
-            continue;
+        EntryCheckResult check = check_entry_selectable(entry.offset, list, interaction);
+        if (check.result == check.compare_value) {
+            start_cutscene_StartCutscene(sTriggerListScripts[list], check.result);
+            return;
         }
-
-        call_StartCutscene_cutscene_runTriggeredOverworldCutscene_8034DB0(sTriggerListScripts[list], check.r1);
-        return;
     }
 }
 
-/* register form: the searches and entry checks overwrite r4 and r7, which this function's
- * caller expects to get back unchanged. */
-static void run_triggered_overworld_cutscene(void) {
-    u32 savedR4 = R4;
-    u32 savedR7 = R7;
-
-    start_due_overworld_cutscene();
-
-    R4 = savedR4;
-    R7 = savedR7;
-}
-
-/* cutscene_runTriggeredOverworldCutscene_8034DB0() -> r2 (left behind by the callees) */
+/* cutscene_runTriggeredOverworldCutscene_8034DB0(r10 = toolkit) */
 Next cutscene_runTriggeredOverworldCutscene_8034DB0(void) {
-    run_triggered_overworld_cutscene();
+    start_due_overworld_cutscene();
     RETURN_TO_CALLER();
 }
 
@@ -3182,14 +3107,8 @@ enum {
     LIST_TERMINATOR = 0xFFFF, /* end marker of a list */
 };
 
-/* Result of scanning a terminated list of u16 entries. */
-typedef struct {
-    u32 offset;         /* byte offset of the match, or just past the terminator */
-    u32 hit_terminator; /* 1 if the end marker was reached, 0 on a match */
-} SearchResult;
-
 /* Scan the list selected by table_index for the current map id of the game state. */
-static SearchResult find_list_entry(u32 table_index, GameState *state) {
+SearchResult find_list_entry(u32 table_index, GameState *state) {
 
     const u16 *list = off_8034E64[table_index];
     u16 wanted = state->MapId;
@@ -3245,16 +3164,7 @@ enum {
     ENTRY_FLAG84_GATED = 8,  /* selectable while flag 0084 is clear, if the alliance matches */
 };
 
-/* Result of an entry check: the selectable value (1 = selectable, 0 = not, or the raw
- * required alliance byte on mismatch), the byte-table pointer, and the value compared
- * against the result to set the flags. */
-typedef struct {
-    u32 result;
-    u32 table_ptr;
-    u32 compare_value;
-} EntryCheckResult;
-
-static EntryCheckResult check_entry_selectable(u32 entry, u32 category, u32 alliance) {
+EntryCheckResult check_entry_selectable(u32 entry, u32 category, u32 alliance) {
     u8 *byte_table = off_8034EDC[category];
 
     /* Category 0 has special shortcut checks before the byte-table lookup. */
@@ -3922,40 +3832,143 @@ Next npc_spawnOverworldNPCObjectsForMap(void) {
 }
 
 /* ── mapObject_spawnMapObjectsForMap ── */
-/* register form: the callee takes its arguments in R0, R2 and R3 and is reached
- * through a code address loaded from a jump table, so the call cannot be typed. */
-void call_spawn_handler(u32 handler, u32 table_offset, u32 game_state) {
-    R0 = table_offset;
-    R2 = handler;
-    R3 = game_state;
-    GUEST_CALL_ADDR(handler);
-}
+void spawn_acdc_town_map_objects_with_last_z_or_pool_end(u32 object, u32 *last_z_or_pool_end);
+void spawn_central_town_map_objects(u32 object);
+u32 spawn_current_map_object_list(u32 object, u32 *last_z_or_pool_end);
+void spawn_seaside_town_map_objects_with_last_z_or_pool_end(u32 object, u32 *last_z_or_pool_end);
+void green_town_spawn_map_objects_with_last_z_or_pool_end(u32 object, u32 *last_z_or_pool_end);
+void spawn_sky_town_map_objects_with_last_z_or_pool_end(u32 object_ctx, u32 *last_z_or_pool_end);
+void expo_site_spawn_map_objects_with_last_z_or_pool_end(u32 object, u32 *last_z_or_pool_end);
 
-/* Spawn objects using the current map group's real-world or internet handler. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void spawn_map_objects_for_map(u32 entry_r5) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = entry_r5;
-    GameState *game_state = eToolkit.GameStatePtr;
-    u32 map_group = game_state->MapGroup;
-    const u32 *handlers;
-    u32 group_index;
+void spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(u32 object);
+void spawn_aquarium_comp_objects(u32 caller_object);
+void spawn_judge_tree_map_objects(u32 object);
+void spawn_weather_comp_map_objects(u32 object);
+void spawn_pavilion_comp_map_objects(u32 object);
+void spawn_home_page_map_objects(u32 object_context);
+void comps1_spawn_map_objects_for_map(u32 object);
+void spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(u32 object);
+void spawn_central_area_map_objects(u32 object);
+void seaside_area_spawn_map_objects(u32 object);
+void spawn_green_area_map_objects(u32 object);
+void spawn_underground_map_objects(u32 spawn_context);
+void sky_acdc_spawn_map_objects(u32 object);
+void undernet_spawn_map_objects(u32 object);
+void spawn_graveyard_map_objects(u32 object);
+/* Selectors of RealWorldSpawnMapObjectJumptable (an index; the ROM words, in order: 0x0804cf85, 0x0804e721, 0x080527f1, 0x080596c9, 0x0805dff1, 0x0806044d, 0x08062bcd). */
+enum {
+    REAL_ACDCTOWN_SPAWN_MAP_OBJECTS_FOR_MAP = 0,
+    REAL_CENTRAL_TOWN_SPAWN_MAP_OBJECTS_FOR_MAP = 1,
+    REAL_CYBER_ACADEMY_SPAWN_MAP_OBJECTS_FOR_MAP = 2,
+    REAL_SEASIDE_TOWN_SPAWN_MAP_OBJECTS_FOR_MAP = 3,
+    REAL_GREEN_TOWN_SPAWN_MAP_OBJECTS_FOR_MAP = 4,
+    REAL_SKY_TOWN_SPAWN_MAP_OBJECTS_FOR_MAP = 5,
+    REAL_EXPO_SITE_SPAWN_MAP_OBJECTS_FOR_MAP = 6,
+};
 
-    if (map_group >= INTERNET_MAP_GROUP_START) {
-        handlers = (const u32 *)A_InternetSpawnMapObjectJumptable;
-        group_index = map_group - INTERNET_MAP_GROUP_START;
+/* Selectors of InternetSpawnMapObjectJumptable (an index; the ROM words, in order: 0x08066541, 0x08067d47, 0x080691ff, 0x0806a1df, 0x00000000, 0x0806ad01, 0x00000000, 0x00000000, 0x0806c59d, 0x00000000, 0x00000000, 0x00000000, 0x0806dcd5, 0x0806ffdb, 0x00000000, 0x00000000, 0x08071cef, 0x080755ef, 0x08077e85, 0x0807948d, 0x0807aad7, 0x0807cffd, 0x0807ee93). */
+enum {
+    NET_ROBOT_CONTROL_COMP_SPAWN_MAP_OBJECTS_FOR_MAP = 0,
+    NET_AQUARIUM_COMP_SPAWN_MAP_OBJECTS_FOR_MAP = 1,
+    NET_JUDGE_TREE_COMP_SPAWN_MAP_OBJECTS_FOR_MAP = 2,
+    NET_MR_WEATHER_COMP_SPAWN_MAP_OBJECTS_FOR_MAP = 3,
+    NET_PAVILION_COMP_SPAWN_MAP_OBJECTS_FOR_MAP = 5,
+    NET_HOME_PAGES_SPAWN_MAP_OBJECTS_FOR_MAP = 8,
+    NET_COMPS1_SPAWN_MAP_OBJECTS_FOR_MAP = 12,
+    NET_COMPS2_SPAWN_MAP_OBJECTS_FOR_MAP = 13,
+    NET_CENTRAL_AREA_SPAWN_MAP_OBJECTS_FOR_MAP = 16,
+    NET_SEASIDE_AREA_SPAWN_MAP_OBJECTS_FOR_MAP = 17,
+    NET_GREEN_AREA_SPAWN_MAP_OBJECTS_FOR_MAP = 18,
+    NET_UNDERGROUND_SPAWN_MAP_OBJECTS_FOR_MAP = 19,
+    NET_SKY_ACDCAREA_SPAWN_MAP_OBJECTS_FOR_MAP = 20,
+    NET_UNDERNET_SPAWN_MAP_OBJECTS_FOR_MAP = 21,
+    NET_GRAVEYARD_IMMORTAL_AREA_SPAWN_MAP_OBJECTS_FOR_MAP = 22,
+};
+
+/* Spawn the map objects of the current map: each map group has its own spawner. */
+void spawn_map_objects_for_map(u32 object) {
+    u32 last_z_or_pool_end = 0; /* not read after the call */
+    u8 group = eToolkit.GameStatePtr->MapGroup;
+    if (group >= INTERNET_MAP_GROUP_START) {
+        switch (group - INTERNET_MAP_GROUP_START) {
+        case NET_ROBOT_CONTROL_COMP_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(object);
+            break;
+        case NET_AQUARIUM_COMP_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_aquarium_comp_objects(object);
+            break;
+        case NET_JUDGE_TREE_COMP_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_judge_tree_map_objects(object);
+            break;
+        case NET_MR_WEATHER_COMP_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_weather_comp_map_objects(object);
+            break;
+        case NET_PAVILION_COMP_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_pavilion_comp_map_objects(object);
+            break;
+        case NET_HOME_PAGES_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_home_page_map_objects(object);
+            break;
+        case NET_COMPS1_SPAWN_MAP_OBJECTS_FOR_MAP:
+            comps1_spawn_map_objects_for_map(object);
+            break;
+        case NET_COMPS2_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(object);
+            break;
+        case NET_CENTRAL_AREA_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_central_area_map_objects(object);
+            break;
+        case NET_SEASIDE_AREA_SPAWN_MAP_OBJECTS_FOR_MAP:
+            seaside_area_spawn_map_objects(object);
+            break;
+        case NET_GREEN_AREA_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_green_area_map_objects(object);
+            break;
+        case NET_UNDERGROUND_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_underground_map_objects(object);
+            break;
+        case NET_SKY_ACDCAREA_SPAWN_MAP_OBJECTS_FOR_MAP:
+            sky_acdc_spawn_map_objects(object);
+            break;
+        case NET_UNDERNET_SPAWN_MAP_OBJECTS_FOR_MAP:
+            undernet_spawn_map_objects(object);
+            break;
+        case NET_GRAVEYARD_IMMORTAL_AREA_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_graveyard_map_objects(object);
+            break;
+        default: /* past the handler table */
+            break;
+        }
     } else {
-        handlers = (const u32 *)A_RealWorldSpawnMapObjectJumptable;
-        group_index = map_group;
+        switch (group) {
+        case REAL_ACDCTOWN_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_acdc_town_map_objects_with_last_z_or_pool_end(object, &last_z_or_pool_end);
+            break;
+        case REAL_CENTRAL_TOWN_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_central_town_map_objects(object);
+            break;
+        case REAL_CYBER_ACADEMY_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_current_map_object_list(object, &last_z_or_pool_end);
+            break;
+        case REAL_SEASIDE_TOWN_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_seaside_town_map_objects_with_last_z_or_pool_end(object, &last_z_or_pool_end);
+            break;
+        case REAL_GREEN_TOWN_SPAWN_MAP_OBJECTS_FOR_MAP:
+            green_town_spawn_map_objects_with_last_z_or_pool_end(object, &last_z_or_pool_end);
+            break;
+        case REAL_SKY_TOWN_SPAWN_MAP_OBJECTS_FOR_MAP:
+            spawn_sky_town_map_objects_with_last_z_or_pool_end(object, &last_z_or_pool_end);
+            break;
+        case REAL_EXPO_SITE_SPAWN_MAP_OBJECTS_FOR_MAP:
+            expo_site_spawn_map_objects_with_last_z_or_pool_end(object, &last_z_or_pool_end);
+            break;
+        default: /* past the handler table */
+            break;
+        }
     }
-
-    u32 handler = handlers[group_index];
-    u32 table_offset = group_index * sizeof(*handlers);
-    call_spawn_handler(handler, table_offset, (uintptr_t)game_state);
-    R5 = kept_r5;
 }
 
+/* mapObject_spawnMapObjectsForMap(no arguments) */
 Next mapObject_spawnMapObjectsForMap(void) {
     spawn_map_objects_for_map(R5);
     RETURN_TO_CALLER();
